@@ -1,0 +1,10 @@
+# 统一文本换行，避免 Windows 工作区与 CI 产生无意义的 diff
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.zip binary

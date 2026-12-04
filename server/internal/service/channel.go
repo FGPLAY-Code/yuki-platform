@@ -1,0 +1,480 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"math/rand"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/lib/pq"
+	"gorm.io/gorm"
+
+	"yuki-platform/internal/common/apperr"
+	"yuki-platform/internal/model"
+)
+
+// ChannelInput 管理端创建/编辑渠道。编辑时 APIKey 留空表示不修改。
+type ChannelInput struct {
+	Name         string            `json:"name"`
+	Type         int               `json:"type"`
+	BaseURL      string            `json:"baseUrl"`
+	APIKey       string            `json:"apiKey"`
+	Models       []string          `json:"models"`
+	ModelMapping map[string]string `json:"modelMapping"`
+	Groups       []string          `json:"groups"`
+	Weight       int               `json:"weight"`
+	Priority     int               `json:"priority"`
+	Status       *int              `json:"status"`
+	TestModel    string            `json:"testModel"`
+	AutoBan      *bool             `json:"autoBan"`
+}
+
+type TestResult struct {
+	OK        bool   `json:"ok"`
+	LatencyMs int    `json:"latencyMs"`
+	Status    int    `json:"status"`
+	Message   string `json:"message"`
+}
+
+func (s *Service) ListChannels(ctx context.Context) ([]model.Channel, error) {
+	var rows []model.Channel
+	if err := s.DB.WithContext(ctx).Order("priority DESC, id ASC").Find(&rows).Error; err != nil {
+		return nil, apperr.Internal(err)
+	}
+	return rows, nil
+}
+
+func (s *Service) GetChannel(ctx context.Context, id uint64) (*model.Channel, error) {
+	var ch model.Channel
+	if err := s.DB.WithContext(ctx).First(&ch, id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, apperr.NotFound("渠道不存在")
+		}
+		return nil, apperr.Internal(err)
+	}
+	return &ch, nil
+}
+
+func (s *Service) CreateChannel(ctx context.Context, admin *model.User, in ChannelInput, ip string) (*model.Channel, error) {
+	ch, err := s.buildChannel(nil, in)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(in.APIKey) == "" {
+		return nil, apperr.Invalid("请填写上游密钥")
+	}
+	enc, err := s.Cipher.Encrypt([]byte(strings.TrimSpace(in.APIKey)))
+	if err != nil {
+		return nil, apperr.Internal(err)
+	}
+	ch.APIKeyEnc = enc
+
+	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Create(ch).Error; err != nil {
+			return err
+		}
+		return s.syncAbilities(tx, ch)
+	})
+	if err != nil {
+		return nil, apperr.Internal(err)
+	}
+	s.Audit(ctx, admin, "创建渠道", fmt.Sprintf("渠道 #%d %s", ch.ID, ch.Name), in.BaseURL, ip)
+	return ch, nil
+}
+
+func (s *Service) UpdateChannel(ctx context.Context, admin *model.User, id uint64, in ChannelInput, ip string) (*model.Channel, error) {
+	existing, err := s.GetChannel(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := s.buildChannel(existing, in)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(in.APIKey) != "" {
+		enc, err := s.Cipher.Encrypt([]byte(strings.TrimSpace(in.APIKey)))
+		if err != nil {
+			return nil, apperr.Internal(err)
+		}
+		updated.APIKeyEnc = enc
+	}
+
+	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&model.Channel{}).Where("id = ?", id).Select(
+			"name", "type", "base_url", "api_key_enc", "models", "model_mapping",
+			"groups", "weight", "priority", "status", "test_model", "auto_ban", "updated_at",
+		).Updates(updated).Error; err != nil {
+			return err
+		}
+		return s.syncAbilities(tx, updated)
+	})
+	if err != nil {
+		return nil, apperr.Internal(err)
+	}
+	s.Audit(ctx, admin, "更新渠道", fmt.Sprintf("渠道 #%d %s", id, updated.Name), in.BaseURL, ip)
+	return s.GetChannel(ctx, id)
+}
+
+func (s *Service) DeleteChannel(ctx context.Context, admin *model.User, id uint64, ip string) error {
+	ch, err := s.GetChannel(ctx, id)
+	if err != nil {
+		return err
+	}
+	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("channel_id = ?", id).Delete(&model.Ability{}).Error; err != nil {
+			return err
+		}
+		return tx.Delete(&model.Channel{}, id).Error
+	})
+	if err != nil {
+		return apperr.Internal(err)
+	}
+	s.Audit(ctx, admin, "删除渠道", fmt.Sprintf("渠道 #%d %s", id, ch.Name), "", ip)
+	return nil
+}
+
+func (s *Service) SetChannelStatus(ctx context.Context, admin *model.User, id uint64, status int, ip string) error {
+	if status != model.ChannelStatusEnabled && status != model.ChannelStatusDisabled {
+		return apperr.Invalid("非法渠道状态")
+	}
+	if _, err := s.GetChannel(ctx, id); err != nil {
+		return err
+	}
+	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&model.Channel{}).Where("id = ?", id).Update("status", status).Error; err != nil {
+			return err
+		}
+		return tx.Model(&model.Ability{}).Where("channel_id = ?", id).
+			Update("enabled", status == model.ChannelStatusEnabled).Error
+	})
+	if err != nil {
+		return apperr.Internal(err)
+	}
+	action := "启用渠道"
+	if status == model.ChannelStatusDisabled {
+		action = "停用渠道"
+	}
+	s.Audit(ctx, admin, action, fmt.Sprintf("渠道 #%d", id), "", ip)
+	return nil
+}
+
+// TestChannel 真实调用上游 /models 探活，并维护健康状态。
+func (s *Service) TestChannel(ctx context.Context, ch *model.Channel) (*TestResult, error) {
+	if ch.Type != model.ChannelTypeOpenAI && ch.Type != model.ChannelTypeCustom {
+		return nil, apperr.Invalid("该协议类型的探活将在 M2 支持")
+	}
+	key, err := s.Cipher.Decrypt(ch.APIKeyEnc)
+	if err != nil {
+		return nil, apperr.Internal(err)
+	}
+
+	target, err := joinUpstreamURL(ch.BaseURL, "/models")
+	if err != nil {
+		return nil, apperr.Invalid("Base URL 不合法")
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, apperr.Invalid("Base URL 不合法")
+	}
+	req.Header.Set("Authorization", "Bearer "+string(key))
+	client := &http.Client{Timeout: 15 * time.Second}
+	start := time.Now()
+	resp, err := client.Do(req)
+	latency := int(time.Since(start).Milliseconds())
+	now := time.Now().UTC()
+
+	result := &TestResult{LatencyMs: latency}
+	if err != nil {
+		result.Message = "连接上游失败"
+		s.recordChannelFailure(ctx, ch, now)
+		return result, nil
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
+	result.Status = resp.StatusCode
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		result.OK = true
+		result.Message = "连接正常"
+		_ = s.DB.WithContext(ctx).Model(&model.Channel{}).Where("id = ?", ch.ID).Updates(map[string]any{
+			"fail_count":   0,
+			"last_test_at": now,
+			"status": gorm.Expr(
+				"CASE WHEN status = ? THEN ? ELSE status END",
+				model.ChannelStatusAutoBan, model.ChannelStatusEnabled,
+			),
+		}).Error
+		var fresh model.Channel
+		if err := s.DB.WithContext(ctx).First(&fresh, ch.ID).Error; err == nil && fresh.Status == model.ChannelStatusEnabled {
+			_ = s.DB.WithContext(ctx).Model(&model.Ability{}).
+				Where("channel_id = ?", ch.ID).Update("enabled", true).Error
+		}
+		return result, nil
+	}
+
+	result.Message = fmt.Sprintf("上游返回 %d", resp.StatusCode)
+	s.recordChannelFailure(ctx, ch, now)
+	return result, nil
+}
+
+func (s *Service) recordChannelFailure(ctx context.Context, ch *model.Channel, at time.Time) {
+	updates := map[string]any{
+		"fail_count":   gorm.Expr("fail_count + 1"),
+		"last_fail_at": at,
+		"last_test_at": at,
+	}
+	if ch.AutoBan {
+		updates["status"] = gorm.Expr(
+			"CASE WHEN status = ? AND fail_count + 1 >= 3 THEN ? ELSE status END",
+			model.ChannelStatusEnabled, model.ChannelStatusAutoBan,
+		)
+	}
+	if err := s.DB.WithContext(ctx).Model(&model.Channel{}).Where("id = ?", ch.ID).Updates(updates).Error; err != nil {
+		s.Log.Error("update channel health failed", "err", err, "channel", ch.ID)
+	}
+	var fresh model.Channel
+	if err := s.DB.WithContext(ctx).First(&fresh, ch.ID).Error; err == nil && fresh.Status != model.ChannelStatusEnabled {
+		_ = s.DB.WithContext(ctx).Model(&model.Ability{}).Where("channel_id = ?", ch.ID).Update("enabled", false).Error
+	}
+}
+
+// SelectChannel 按 group × model 选路：最高优先级层内按权重随机。
+func (s *Service) SelectChannel(ctx context.Context, group, modelName string, exclude map[uint64]bool) (*model.Channel, string, error) {
+	if group == "" {
+		group = "default"
+	}
+	var candidates []model.Channel
+	err := s.DB.WithContext(ctx).
+		Joins("JOIN abilities ON abilities.channel_id = channels.id").
+		Where("abilities.group = ? AND abilities.model = ? AND abilities.enabled = true AND channels.status = ?",
+			group, modelName, model.ChannelStatusEnabled).
+		Find(&candidates).Error
+	if err != nil {
+		return nil, "", apperr.Internal(err)
+	}
+
+	filtered := candidates[:0]
+	maxPriority := -1 << 31
+	for _, ch := range candidates {
+		if exclude[ch.ID] {
+			continue
+		}
+		filtered = append(filtered, ch)
+		if ch.Priority > maxPriority {
+			maxPriority = ch.Priority
+		}
+	}
+	if len(filtered) == 0 {
+		return nil, "", apperr.E(404, apperr.CodeModelNotAvailable, "没有可用的上游渠道")
+	}
+
+	top := filtered[:0]
+	total := 0
+	for _, ch := range filtered {
+		if ch.Priority == maxPriority {
+			top = append(top, ch)
+			weight := ch.Weight
+			if weight < 1 {
+				weight = 1
+			}
+			total += weight
+		}
+	}
+	pick := rand.Intn(total)
+	var selected model.Channel
+	for _, ch := range top {
+		weight := ch.Weight
+		if weight < 1 {
+			weight = 1
+		}
+		if pick < weight {
+			selected = ch
+			break
+		}
+		pick -= weight
+	}
+	if selected.ID == 0 {
+		selected = top[0]
+	}
+
+	upstreamModel := modelName
+	if mapped := selected.ModelMapping.StringMap()[modelName]; mapped != "" {
+		upstreamModel = mapped
+	}
+	return &selected, upstreamModel, nil
+}
+
+// ListModels 聚合用户分组可用的模型。
+func (s *Service) ListModels(ctx context.Context, group string) ([]string, error) {
+	if group == "" {
+		group = "default"
+	}
+	var names []string
+	err := s.DB.WithContext(ctx).
+		Model(&model.Ability{}).
+		Joins("JOIN channels ON channels.id = abilities.channel_id").
+		Joins("JOIN model_pricings ON model_pricings.model_name = abilities.model").
+		Where("abilities.group = ? AND abilities.enabled = true AND channels.status = ? AND model_pricings.enabled = true",
+			group, model.ChannelStatusEnabled).
+		Distinct().
+		Pluck("abilities.model", &names).Error
+	if err != nil {
+		return nil, apperr.Internal(err)
+	}
+	return names, nil
+}
+
+func (s *Service) DecryptChannelKey(ch *model.Channel) (string, error) {
+	raw, err := s.Cipher.Decrypt(ch.APIKeyEnc)
+	if err != nil {
+		return "", apperr.Internal(err)
+	}
+	return string(raw), nil
+}
+
+func (s *Service) buildChannel(existing *model.Channel, in ChannelInput) (*model.Channel, error) {
+	name := strings.TrimSpace(in.Name)
+	if name == "" || len(name) > 64 {
+		return nil, apperr.Invalid("渠道名称需为 1–64 个字符")
+	}
+	if !validChannelType(in.Type) {
+		return nil, apperr.Invalid("不支持的渠道协议类型")
+	}
+	base, err := normalizeBaseURL(in.BaseURL, s.Cfg.AllowInsecureUpstream)
+	if err != nil {
+		return nil, err
+	}
+	models := uniqueStrings(in.Models)
+	if len(models) == 0 {
+		return nil, apperr.Invalid("请至少配置一个模型")
+	}
+	groups := uniqueStrings(in.Groups)
+	if len(groups) == 0 {
+		groups = []string{"default"}
+	}
+	if in.ModelMapping != nil {
+		for k, v := range in.ModelMapping {
+			if strings.TrimSpace(k) == "" || strings.TrimSpace(v) == "" {
+				return nil, apperr.Invalid("模型映射不能包含空值")
+			}
+		}
+	}
+
+	ch := &model.Channel{
+		Name:         name,
+		Type:         in.Type,
+		BaseURL:      base,
+		Models:       pq.StringArray(models),
+		ModelMapping: model.JSONFromMap(in.ModelMapping),
+		Groups:       pq.StringArray(groups),
+		Weight:       in.Weight,
+		Priority:     in.Priority,
+		Status:       model.ChannelStatusEnabled,
+		TestModel:    strings.TrimSpace(in.TestModel),
+		AutoBan:      true,
+	}
+	if ch.Weight <= 0 {
+		ch.Weight = 10
+	}
+	if in.AutoBan != nil {
+		ch.AutoBan = *in.AutoBan
+	}
+	if in.Status != nil {
+		if *in.Status != model.ChannelStatusEnabled && *in.Status != model.ChannelStatusDisabled {
+			return nil, apperr.Invalid("非法渠道状态")
+		}
+		ch.Status = *in.Status
+	}
+	if existing != nil {
+		ch.ID = existing.ID
+		ch.APIKeyEnc = existing.APIKeyEnc
+		if in.TestModel == "" {
+			ch.TestModel = existing.TestModel
+		}
+		if in.Status == nil {
+			ch.Status = existing.Status
+		}
+	}
+	return ch, nil
+}
+
+func (s *Service) syncAbilities(tx *gorm.DB, ch *model.Channel) error {
+	if err := tx.Where("channel_id = ?", ch.ID).Delete(&model.Ability{}).Error; err != nil {
+		return err
+	}
+	enabled := ch.Status == model.ChannelStatusEnabled
+	rows := make([]model.Ability, 0, len(ch.Groups)*len(ch.Models))
+	for _, group := range ch.Groups {
+		for _, name := range ch.Models {
+			rows = append(rows, model.Ability{
+				Group: group, Model: name, ChannelID: ch.ID, Enabled: enabled,
+			})
+		}
+	}
+	if len(rows) == 0 {
+		return nil
+	}
+	return tx.Create(&rows).Error
+}
+
+func validChannelType(t int) bool {
+	switch t {
+	case model.ChannelTypeOpenAI, model.ChannelTypeAzure, model.ChannelTypeClaude,
+		model.ChannelTypeGemini, model.ChannelTypeResponses, model.ChannelTypeCustom:
+		return true
+	}
+	return false
+}
+
+func normalizeBaseURL(raw string, allowInsecure bool) (string, error) {
+	raw = strings.TrimSpace(raw)
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" {
+		return "", apperr.Invalid("Base URL 不合法")
+	}
+	if u.User != nil {
+		return "", apperr.Invalid("Base URL 不能包含账号密码")
+	}
+	if u.Scheme == "https" {
+		return strings.TrimRight(raw, "/"), nil
+	}
+	if u.Scheme == "http" {
+		if !allowInsecure {
+			return "", apperr.Invalid("Base URL 必须使用 https://")
+		}
+		host := u.Hostname()
+		if host != "localhost" && host != "127.0.0.1" && host != "::1" {
+			return "", apperr.Invalid("仅允许本地调试地址使用 http://")
+		}
+		return strings.TrimRight(raw, "/"), nil
+	}
+	return "", apperr.Invalid("Base URL 必须使用 https://")
+}
+
+func joinUpstreamURL(base, path string) (string, error) {
+	u, err := url.Parse(strings.TrimRight(base, "/"))
+	if err != nil || u.Host == "" {
+		return "", errors.New("invalid base url")
+	}
+	joined := strings.TrimRight(u.String(), "/") + "/" + strings.TrimLeft(path, "/")
+	return joined, nil
+}
+
+func uniqueStrings(values []string) []string {
+	seen := make(map[string]bool, len(values))
+	out := make([]string, 0, len(values))
+	for _, v := range values {
+		v = strings.TrimSpace(v)
+		if v == "" || seen[v] {
+			continue
+		}
+		seen[v] = true
+		out = append(out, v)
+	}
+	return out
+}

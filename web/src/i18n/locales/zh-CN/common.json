@@ -1,0 +1,61 @@
+{
+  "brand": {
+    "name": "Yuki Platform",
+    "tagline": "一个平台，接入所有模型"
+  },
+  "nav": {
+    "console": "控制台",
+    "management": "管理",
+    "dashboard": "仪表盘",
+    "keys": "API 密钥",
+    "logs": "用量日志",
+    "pricing": "模型广场",
+    "billing": "充值兑换",
+    "settings": "个人设置",
+    "adminOverview": "平台总览",
+    "adminUsers": "用户管理",
+    "adminChannels": "渠道管理",
+    "adminPricing": "计价管理",
+    "adminRedemptions": "兑换码",
+    "adminLogs": "平台流水",
+    "adminSettings": "站点设置"
+  },
+  "common": {
+    "search": "搜索",
+    "searchPlaceholder": "搜索模型、页面或功能",
+    "save": "保存",
+    "cancel": "取消",
+    "confirm": "确认",
+    "delete": "删除",
+    "edit": "编辑",
+    "create": "创建",
+    "copy": "复制",
+    "copied": "已复制",
+    "enable": "启用",
+    "disable": "禁用",
+    "loading": "加载中",
+    "all": "全部",
+    "status": "状态",
+    "actions": "操作",
+    "logout": "退出登录",
+    "commandHint": "快速跳转",
+    "notifications": "通知",
+    "lightThemeSoon": "Light 主题将在 M2 提供"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "email": "邮箱",
+    "password": "密码",
+    "username": "用户名",
+    "welcomeBack": "欢迎回来",
+    "loginSubtitle": "登录后继续管理你的密钥与额度。",
+    "registerTitle": "创建账号",
+    "registerSubtitle": "几分钟内接入全部主流模型。",
+    "noAccount": "还没有账号？",
+    "hasAccount": "已有账号？",
+    "demoHint": "演示环境 · 任意邮箱与密码均可登录",
+    "loginAsUser": "普通用户",
+    "loginAsAdmin": "管理员"
+  }
+}

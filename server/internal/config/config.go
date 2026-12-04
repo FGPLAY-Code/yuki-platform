@@ -1,0 +1,177 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"gopkg.in/yaml.v3"
+)
+
+// Config 是服务运行期的全部配置。环境变量优先于 YAML，敏感项只走环境变量。
+type Config struct {
+	Env  string `yaml:"env"`
+	Port int    `yaml:"port"`
+
+	DatabaseURL string `yaml:"database_url"`
+	RedisURL    string `yaml:"redis_url"`
+
+	MasterKey         string   `yaml:"-"`
+	MasterKeyPrevious string   `yaml:"-"`
+	JWTPrivateKey     string   `yaml:"-"`
+	JWTPublicKey      string   `yaml:"-"`
+	CORSOrigins       []string `yaml:"cors_origins"`
+
+	AutoMigrate           bool  `yaml:"auto_migrate"`
+	AllowInsecureUpstream bool  `yaml:"allow_insecure_upstream"`
+	QuotaPerUnit          int64 `yaml:"quota_per_unit"`
+	DefaultMaxTokens      int   `yaml:"default_max_tokens"`
+	RetryTimes            int   `yaml:"retry_times"`
+	LogRetentionDays      int   `yaml:"log_retention_days"`
+	HealthCheckMinutes    int   `yaml:"health_check_minutes"`
+	ShutdownSeconds       int   `yaml:"shutdown_seconds"`
+
+	RegisterEnabled   bool   `yaml:"register_enabled"`
+	RegisterGiftQuota int64  `yaml:"register_gift_quota"`
+	RateLimitUser     string `yaml:"rate_limit_user"`
+	RateLimitIP       string `yaml:"rate_limit_ip"`
+
+	InitRootUsername string `yaml:"-"`
+	InitRootEmail    string `yaml:"-"`
+	InitRootPassword string `yaml:"-"`
+}
+
+func defaults() *Config {
+	return &Config{
+		Env:                   "dev",
+		Port:                  8080,
+		DatabaseURL:           "postgres://postgres:postgres@127.0.0.1:5432/yuki?sslmode=disable",
+		RedisURL:              "redis://127.0.0.1:6379/0",
+		CORSOrigins:           []string{"http://localhost:5173", "http://127.0.0.1:5173"},
+		AutoMigrate:           true,
+		AllowInsecureUpstream: true,
+		QuotaPerUnit:          500_000,
+		DefaultMaxTokens:      2048,
+		RetryTimes:            3,
+		LogRetentionDays:      90,
+		HealthCheckMinutes:    5,
+		ShutdownSeconds:       30,
+		RegisterEnabled:       true,
+		RegisterGiftQuota:     500_000,
+		RateLimitUser:         "60/min",
+		RateLimitIP:           "20/min",
+		InitRootUsername:      "root",
+	}
+}
+
+// Load 读取可选 YAML（CONFIG_FILE），再用环境变量覆盖。
+func Load() (*Config, error) {
+	cfg := defaults()
+
+	if file := os.Getenv("CONFIG_FILE"); file != "" {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			return nil, fmt.Errorf("read config file: %w", err)
+		}
+		if err := yaml.Unmarshal(data, cfg); err != nil {
+			return nil, fmt.Errorf("parse config file: %w", err)
+		}
+	}
+
+	applyEnv(cfg)
+
+	if cfg.Port <= 0 || cfg.Port > 65535 {
+		return nil, fmt.Errorf("invalid SERVER_PORT: %d", cfg.Port)
+	}
+	if cfg.DatabaseURL == "" {
+		return nil, fmt.Errorf("DATABASE_URL is required")
+	}
+	if cfg.RedisURL == "" {
+		return nil, fmt.Errorf("REDIS_URL is required")
+	}
+	if cfg.QuotaPerUnit <= 0 {
+		return nil, fmt.Errorf("QUOTA_PER_UNIT must be > 0")
+	}
+	return cfg, nil
+}
+
+// IsProduction 用于决定缺失密钥时是直接失败还是开发态临时生成。
+func (c *Config) IsProduction() bool {
+	return c.Env == "prod" || c.Env == "production"
+}
+
+func (c *Config) HealthCheckInterval() time.Duration {
+	if c.HealthCheckMinutes <= 0 {
+		return 5 * time.Minute
+	}
+	return time.Duration(c.HealthCheckMinutes) * time.Minute
+}
+
+func applyEnv(c *Config) {
+	str := func(key string, dst *string) {
+		if v := strings.TrimSpace(os.Getenv(key)); v != "" {
+			*dst = v
+		}
+	}
+	boolean := func(key string, dst *bool) {
+		if v := os.Getenv(key); v != "" {
+			if b, err := strconv.ParseBool(v); err == nil {
+				*dst = b
+			}
+		}
+	}
+	integer := func(key string, dst *int) {
+		if v := os.Getenv(key); v != "" {
+			if n, err := strconv.Atoi(v); err == nil {
+				*dst = n
+			}
+		}
+	}
+	integer64 := func(key string, dst *int64) {
+		if v := os.Getenv(key); v != "" {
+			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+				*dst = n
+			}
+		}
+	}
+
+	str("APP_ENV", &c.Env)
+	integer("SERVER_PORT", &c.Port)
+	str("DATABASE_URL", &c.DatabaseURL)
+	str("REDIS_URL", &c.RedisURL)
+	str("MASTER_KEY", &c.MasterKey)
+	str("MASTER_KEY_PREVIOUS", &c.MasterKeyPrevious)
+	str("JWT_PRIVATE_KEY", &c.JWTPrivateKey)
+	str("JWT_PUBLIC_KEY", &c.JWTPublicKey)
+
+	if v := os.Getenv("CORS_ORIGINS"); v != "" {
+		parts := strings.Split(v, ",")
+		origins := make([]string, 0, len(parts))
+		for _, p := range parts {
+			if p = strings.TrimSpace(p); p != "" {
+				origins = append(origins, p)
+			}
+		}
+		c.CORSOrigins = origins
+	}
+
+	boolean("AUTO_MIGRATE", &c.AutoMigrate)
+	boolean("ALLOW_INSECURE_UPSTREAM", &c.AllowInsecureUpstream)
+	integer64("QUOTA_PER_UNIT", &c.QuotaPerUnit)
+	integer("DEFAULT_MAX_TOKENS", &c.DefaultMaxTokens)
+	integer("RETRY_TIMES", &c.RetryTimes)
+	integer("LOG_RETENTION_DAYS", &c.LogRetentionDays)
+	integer("HEALTH_CHECK_MINUTES", &c.HealthCheckMinutes)
+	integer("SHUTDOWN_SECONDS", &c.ShutdownSeconds)
+
+	boolean("REGISTER_ENABLED", &c.RegisterEnabled)
+	integer64("REGISTER_GIFT_QUOTA", &c.RegisterGiftQuota)
+	str("RATE_LIMIT_USER", &c.RateLimitUser)
+	str("RATE_LIMIT_IP", &c.RateLimitIP)
+
+	str("INIT_ROOT_USERNAME", &c.InitRootUsername)
+	str("INIT_ROOT_EMAIL", &c.InitRootEmail)
+	str("INIT_ROOT_PASSWORD", &c.InitRootPassword)
+}

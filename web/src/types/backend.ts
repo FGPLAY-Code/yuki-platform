@@ -1,0 +1,254 @@
+/* 后端 DTO（字段与 server/internal/model、controller 返回值一致） */
+
+export interface BackendUser {
+  id: number
+  username: string
+  email?: string | null
+  role: number
+  status: number
+  quota: number
+  usedQuota: number
+  requestCount: number
+  group: string
+  createdAt: string
+  lastLoginAt?: string | null
+}
+
+export interface BackendToken {
+  id: number
+  userId: number
+  name: string
+  keyPrefix: string
+  remainQuota: number
+  unlimitedQuota: boolean
+  usedQuota: number
+  modelLimits: string[] | null
+  ipLimits: string[] | null
+  expiredAt?: string | null
+  status: number
+  lastUsedAt?: string | null
+  createdAt: string
+}
+
+export interface BackendChannel {
+  id: number
+  type: number
+  name: string
+  baseUrl: string
+  models: string[]
+  modelMapping?: Record<string, string> | null
+  groups: string[]
+  weight: number
+  priority: number
+  status: number
+  testModel: string
+  autoBan: boolean
+  failCount: number
+  lastFailAt?: string | null
+  lastTestAt?: string | null
+  createdAt: string
+  updatedAt: string
+  keyConfigured: boolean
+  todayRequests: number
+  errorRate: number
+  latencyMs?: number | null
+}
+
+export interface BackendLog {
+  id: number
+  type: number
+  userId: number
+  tokenId: number
+  channelId: number
+  modelName: string
+  promptTokens: number
+  completionTokens: number
+  quota: number
+  content: string
+  requestId: string
+  ip: string
+  status: number
+  latencyMs: number
+  createdAt: string
+  tokenName?: string
+  channelName?: string
+  userName?: string
+}
+
+export interface BackendPricing {
+  modelName: string
+  modelRatio: number
+  completionRatio: number
+  quotaPerCall: number
+  enabled: boolean
+  updatedAt: string
+}
+
+export interface BackendModelAvailability {
+  name: string
+  channels: number
+}
+
+export interface BackendBatch {
+  batchNo: string
+  quota: number
+  count: number
+  used: number
+  voided: number
+  status: 'active' | 'void'
+  note: string
+  createdAt: string
+  expiresAt?: string | null
+}
+
+export interface BackendRedemption {
+  id: number
+  quota: number
+  status: number
+  userId?: number | null
+  batchNo: string
+  note: string
+  expiresAt?: string | null
+  redeemedAt?: string | null
+  createdAt: string
+}
+
+export interface BackendTrendPoint {
+  label: string
+  spend: number
+  requests: number
+}
+
+export interface BackendModelShare {
+  name: string
+  quota: number
+}
+
+export interface BackendAlert {
+  level: 'warning' | 'danger' | 'info'
+  title: string
+  detail: string
+  time: string
+}
+
+export interface BackendDashboard {
+  balance: number
+  todaySpend: number
+  todayRequests: number
+  monthRequests: number
+  successRate: number
+  avgLatencyMs: number
+  trend: BackendTrendPoint[]
+  modelShare: BackendModelShare[]
+  recentLogs: BackendLog[]
+}
+
+export interface BackendStats {
+  users: number
+  todaySpend: number
+  todayRequests: number
+  activeUsers: number
+  channels: number
+  healthyChannels: number
+  trend: BackendTrendPoint[]
+  modelShare: BackendModelShare[]
+  alerts: BackendAlert[]
+}
+
+export interface BackendAuditLog {
+  id: number
+  actorId: number
+  actorName: string
+  action: string
+  target: string
+  detail: string
+  ip: string
+  createdAt: string
+}
+
+export interface BackendPublicSettings {
+  siteName: string
+  announcement: string
+  registerEnabled: boolean
+  maintenanceMode: boolean
+  quotaPerUnit: number
+}
+
+export interface AuthPayload {
+  accessToken: string
+  expiresIn: number
+  user: BackendUser
+}
+
+export interface Paginated<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface ChannelPayload {
+  name: string
+  type: number
+  baseUrl: string
+  apiKey: string
+  models: string[]
+  modelMapping?: Record<string, string> | null
+  groups: string[]
+  weight: number
+  priority: number
+  status?: number
+  testModel?: string
+  autoBan?: boolean
+}
+
+export interface CreateTokenPayload {
+  name: string
+  unlimitedQuota: boolean
+  remainQuota: number
+  modelLimits: string[] | null
+  ipLimits: string[] | null
+  expiredAt: string | null
+}
+
+export interface UpdateTokenPayload {
+  name?: string
+  status?: number
+  unlimitedQuota?: boolean
+  remainQuota?: number
+  modelLimits?: string[] | null
+  ipLimits?: string[] | null
+  expiredAt?: string | null
+  clearExpiry?: boolean
+}
+
+export interface UpdateUserPayload {
+  deltaQuota?: number
+  status?: number
+  group?: string
+  role?: number
+  note?: string
+}
+
+export interface GenerateRedemptionPayload {
+  amountUsd: number
+  count: number
+  expiresInDays: number
+  note: string
+}
+
+export interface GeneratedBatch {
+  batchNo: string
+  quota: number
+  count: number
+  codes: string[]
+  note: string
+  expiresAt: string
+}
+
+export interface TestChannelResult {
+  ok: boolean
+  latencyMs: number
+  status: number
+  message: string
+}

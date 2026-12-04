@@ -1,0 +1,95 @@
+/* Fluent Design 特征层：材质、焦点、Reveal、数字排版 */
+@layer utilities {
+  .acrylic {
+    background: var(--acrylic);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+  }
+
+  .surface-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border);
+    box-shadow: inset 0 1px 0 var(--border-highlight);
+  }
+
+  .surface-elevated {
+    background-color: var(--color-bg-elevated);
+    border: 1px solid var(--color-border);
+    box-shadow:
+      inset 0 1px 0 var(--border-highlight),
+      var(--shadow-flyout);
+  }
+
+  .surface-inset {
+    background-color: var(--color-bg-input);
+    border: 1px solid var(--color-border);
+  }
+
+  .focus-ring {
+    outline: none;
+  }
+  .focus-ring:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Reveal hover：高光跟随指针，--mx/--my 由 JS 注入 */
+  .reveal {
+    position: relative;
+    isolation: isolate;
+  }
+  .reveal::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 160ms ease-out;
+    background: radial-gradient(
+      240px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 255, 255, 0.06),
+      transparent 60%
+    );
+  }
+  .reveal:hover::after {
+    opacity: 1;
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .text-gradient-brand {
+    background: linear-gradient(120deg, #f2eff7 0%, #d9cdf7 45%, #b9a7e6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(70% 60% at 50% 40%, #000 30%, transparent 100%);
+  }
+
+  .divide-subtle > * + * {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .glow-primary {
+    box-shadow:
+      0 0 0 1px rgba(185, 167, 230, 0.18),
+      0 8px 32px -8px rgba(185, 167, 230, 0.35);
+  }
+}

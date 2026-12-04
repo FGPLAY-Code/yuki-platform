@@ -1,0 +1,19 @@
+{$YUKI_DOMAIN:localhost} {
+	encode zstd gzip
+
+	# 上游错误与 Server 头由应用侧清洗，这里再兜底移除版本信息。
+	reverse_proxy app:8080 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+		X-Content-Type-Options "nosniff"
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}
