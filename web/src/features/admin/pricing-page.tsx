@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
@@ -47,6 +48,7 @@ function toRows(items: BackendPricing[]): PriceRow[] {
 }
 
 export function AdminPricingPage() {
+  const { t } = useTranslation('admin')
   const queryClient = useQueryClient()
   const [rows, setRows] = useState<PriceRow[]>([])
   const [saving, setSaving] = useState(false)
@@ -79,10 +81,10 @@ export function AdminPricingPage() {
     const input = Number(row.input)
     const output = Number(row.output)
     if (!Number.isFinite(input) || input < 0) {
-      throw new Error('输入价格必须是非负数字')
+      throw new Error(t('pricing.error.inputInvalid'))
     }
     if (!Number.isFinite(output) || output < 0) {
-      throw new Error('输出价格必须是非负数字')
+      throw new Error(t('pricing.error.outputInvalid'))
     }
     return {
       modelRatio: input / 2,
@@ -103,8 +105,8 @@ export function AdminPricingPage() {
       )
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] })
       await queryClient.invalidateQueries({ queryKey: ['pricing', 'public'] })
-      toast.success(`「${row.name}」计价已保存`, {
-        description: '已写入审计日志',
+      toast.success(t('pricing.toast.saved', { name: row.name }), {
+        description: t('pricing.toast.savedDesc'),
       })
     } catch (error) {
       toast.error(errorMessage(error))
@@ -122,8 +124,8 @@ export function AdminPricingPage() {
       setRows((list) => list.map((row) => ({ ...row, dirty: false })))
       await queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] })
       await queryClient.invalidateQueries({ queryKey: ['pricing', 'public'] })
-      toast.success(`已保存 ${dirtyRows.length} 个模型的价格`, {
-        description: '新价格对下一个请求立即生效',
+      toast.success(t('pricing.toast.savedAll', { count: dirtyRows.length }), {
+        description: t('pricing.toast.savedAllDesc'),
       })
     } catch (error) {
       toast.error(errorMessage(error))
@@ -135,19 +137,17 @@ export function AdminPricingPage() {
   return (
     <>
       <PageHeader
-        eyebrow="管理 · 计价"
-        title="计价管理"
-        description="维护模型倍率与展示单价。输入输出价格锚定 USD / 1M tokens。"
+        eyebrow={t('pricing.eyebrow')}
+        title={t('pricing.title')}
+        description={t('pricing.description')}
         actions={
           <>
             <Button
               variant="secondary"
-              onClick={() =>
-                toast('上游定价同步将在 M2 提供，当前请手动维护')
-              }
+              onClick={() => toast(t('pricing.syncToast'))}
             >
               <RefreshCw />
-              同步上游
+              {t('pricing.sync')}
             </Button>
             <Button
               variant="primary"
@@ -155,7 +155,9 @@ export function AdminPricingPage() {
               onClick={() => void saveAll()}
             >
               <Check />
-              保存全部{dirtyCount > 0 ? `（${dirtyCount}）` : ''}
+              {dirtyCount > 0
+                ? t('pricing.saveAllCount', { count: dirtyCount })
+                : t('pricing.saveAll')}
             </Button>
           </>
         }
@@ -165,13 +167,13 @@ export function AdminPricingPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>模型</TableHead>
-              <TableHead>厂商</TableHead>
-              <TableHead>输入 · $/1M</TableHead>
-              <TableHead>输出 · $/1M</TableHead>
-              <TableHead>倍率</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead className="text-right">保存</TableHead>
+              <TableHead>{t('pricing.table.model')}</TableHead>
+              <TableHead>{t('pricing.table.provider')}</TableHead>
+              <TableHead>{t('pricing.table.input')}</TableHead>
+              <TableHead>{t('pricing.table.output')}</TableHead>
+              <TableHead>{t('pricing.table.ratio')}</TableHead>
+              <TableHead>{t('pricing.table.status')}</TableHead>
+              <TableHead className="text-right">{t('pricing.table.save')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -182,10 +184,10 @@ export function AdminPricingPage() {
                   className="py-16 text-center text-[13px] text-fg-tertiary"
                 >
                   {pricingQuery.isLoading
-                    ? '正在加载计价…'
+                    ? t('pricing.loading')
                     : pricingQuery.isError
                       ? errorMessage(pricingQuery.error)
-                      : '暂无模型计价'}
+                      : t('pricing.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -201,7 +203,7 @@ export function AdminPricingPage() {
                       {row.dirty && (
                         <span
                           className="size-1.5 rounded-full bg-primary"
-                          title="未保存"
+                          title={t('pricing.unsaved')}
                         />
                       )}
                       <span className="font-mono text-[10.5px] text-fg-tertiary">
@@ -230,7 +232,9 @@ export function AdminPricingPage() {
                   <TableCell>
                     <span className="inline-flex items-center gap-1.5 text-[12px]">
                       <StatusDot tone={row.enabled ? 'success' : 'neutral'} />
-                      {row.enabled ? '启用' : '停用'}
+                      {row.enabled
+                        ? t('pricing.status.enabled')
+                        : t('pricing.status.disabled')}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
@@ -239,7 +243,7 @@ export function AdminPricingPage() {
                       size="icon-sm"
                       disabled={!row.dirty}
                       onClick={() => void saveRow(row.id)}
-                      aria-label="保存此行"
+                      aria-label={t('pricing.aria.saveRow')}
                     >
                       <Check className="size-3.5" />
                     </Button>
@@ -253,14 +257,14 @@ export function AdminPricingPage() {
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-card border border-border/70 bg-bg-card/40 px-4 py-3">
         <Badge variant="outline" size="sm">
-          提示
+          {t('pricing.tip.label')}
         </Badge>
         <p className="text-[12px] text-fg-tertiary">
-          倍率 = 输入单价 ÷ $0.50；输出倍率由「输出价 ÷ 输入价」自动推导。修改价格不会影响已结算的历史请求。
+          {t('pricing.tip.text')}
         </p>
         <span className="ml-auto flex items-center gap-1.5 text-[11.5px] text-warning">
           <TriangleAlert className="size-3.5" />
-          计价变更将写入审计日志
+          {t('pricing.tip.audit')}
         </span>
       </div>
     </>

@@ -32,6 +32,12 @@ func main() {
 		case "healthcheck":
 			healthcheck()
 			return
+		case "reencrypt":
+			if err := reencryptKeys(); err != nil {
+				fmt.Fprintln(os.Stderr, "reencrypt failed:", err)
+				os.Exit(1)
+			}
+			return
 		}
 	}
 	if err := run(); err != nil {
@@ -149,9 +155,17 @@ func genKeys() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	pubKey, err := crypto.ParseEd25519Public(public)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	fmt.Printf("MASTER_KEY=%s\n", master)
 	fmt.Printf("JWT_PRIVATE_KEY=%s\n", private)
 	fmt.Printf("JWT_PUBLIC_KEY=%s\n", public)
+	fmt.Printf("JWT_KID=%s\n", crypto.KeyID(pubKey))
+	fmt.Println("# 轮换 JWT 密钥时，把旧 JWT_PUBLIC_KEY 填到 JWT_PREVIOUS_PUBLIC_KEY；旧 token 全部过期后移除。")
+	fmt.Println("# 轮换 MASTER_KEY 时，新密钥填 MASTER_KEY、旧密钥填 MASTER_KEY_PREVIOUS，然后执行: yuki-server reencrypt")
 }
 
 func healthcheck() {

@@ -24,6 +24,7 @@ import type {
 } from '@/types/backend'
 import { QUOTA_PER_USD } from './format'
 import { modelMeta } from './model-meta'
+import i18n from '@/i18n'
 
 export function toUser(raw: BackendUser): User {
   const group: UserGroup = ['default', 'vip', 'test'].includes(raw.group)
@@ -202,7 +203,7 @@ export function toModelShareUSD(
   rows?: { name: string; quota: number }[] | null,
 ) {
   return (rows ?? []).map((row) => ({
-    name: row.name || '其他',
+    name: row.name || i18n.t('models.other'),
     amount: row.quota / QUOTA_PER_USD,
   }))
 }

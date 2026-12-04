@@ -1,6 +1,7 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ComponentProps } from 'react'
+import i18n from '@/i18n'
 import { cn } from '@/lib/utils'
 
 export const Dialog = DialogPrimitive.Root
@@ -29,7 +30,7 @@ export function DialogContent({
         {showClose && (
           <DialogPrimitive.Close
             className="absolute right-4 top-4 rounded-[5px] p-1 text-fg-tertiary transition-colors hover:bg-white/[0.06] hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-            aria-label="关闭"
+            aria-label={i18n.t('common.close')}
           >
             <X className="size-4" />
           </DialogPrimitive.Close>

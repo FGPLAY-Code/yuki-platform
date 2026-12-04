@@ -40,7 +40,8 @@
     "logout": "退出登录",
     "commandHint": "快速跳转",
     "notifications": "通知",
-    "lightThemeSoon": "Light 主题将在 M2 提供"
+    "lightThemeSoon": "Light 主题将在 M2 提供",
+    "close": "关闭"
   },
   "auth": {
     "login": "登录",
@@ -56,6 +57,131 @@
     "hasAccount": "已有账号？",
     "demoHint": "演示环境 · 任意邮箱与密码均可登录",
     "loginAsUser": "普通用户",
-    "loginAsAdmin": "管理员"
+    "loginAsAdmin": "管理员",
+    "accountOrEmail": "账号或邮箱",
+    "accountPlaceholder": "root 或 you@example.com",
+    "forgotPassword": "忘记密码？",
+    "forgotPasswordToast": "密码重置将在 M2 邮件服务接入后开放",
+    "hidePassword": "隐藏密码",
+    "showPassword": "显示密码",
+    "signingIn": "登录中…",
+    "adminHintPrefix": "管理员账号由部署时的",
+    "adminHintSuffix": "环境变量创建",
+    "welcomeToast": "欢迎回来，{{name}}",
+    "welcomeToastAdmin": "已进入管理员视图",
+    "welcomeToastUser": "已进入用户控制台",
+    "registerToastTitle": "账号已创建",
+    "registerToastDescription": "欢迎加入，{{name}}。已到账 {{quota}} 体验额度。",
+    "confirmPassword": "确认密码",
+    "passwordMinPlaceholder": "≥ 8 位",
+    "confirmPlaceholder": "再次输入",
+    "creating": "创建中…",
+    "loginNow": "直接登录",
+    "registerHint": "注册即赠送体验额度，金额由站点设置中的「注册赠送额度」控制",
+    "heroLoginHeadline": "一个平台，",
+    "heroLoginHighlight": "接入所有模型。",
+    "heroLoginDescription": "统一密钥、统一额度、统一日志。把 OpenAI、Claude、Gemini 的接入成本压缩成一行 base URL。",
+    "heroRegisterHeadline": "从第一行请求，",
+    "heroRegisterHighlight": "开始你的构建。",
+    "heroRegisterDescription": "创建账号即可获得体验额度。所有密钥、用量与账单集中在一个控制台，随时导出、随时撤销。",
+    "accountRequired": "请输入账号或邮箱",
+    "passwordRequired": "请输入密码",
+    "usernameMin": "用户名至少 {{count}} 个字符",
+    "usernameMax": "用户名最多 {{count}} 个字符",
+    "usernamePattern": "仅支持字母、数字、下划线、短横线或中文",
+    "emailInvalid": "请输入有效的邮箱地址",
+    "passwordMin": "密码至少 {{count}} 位",
+    "passwordMismatch": "两次输入的密码不一致"
+  },
+  "topbar": {
+    "logoutSuccess": "已退出登录",
+    "toggleSidebar": "切换侧栏",
+    "expandSidebar": "展开侧栏",
+    "collapseSidebar": "折叠侧栏",
+    "alertCount": "{{count}} 条",
+    "noAlerts": "暂无告警",
+    "viewAllAlerts": "查看全部告警"
+  },
+  "status": {
+    "healthy": "正常",
+    "degraded": "降级",
+    "down": "不可用",
+    "success": "成功",
+    "error": "失败",
+    "timeout": "超时",
+    "enabled": "启用",
+    "disabled": "已禁用",
+    "expired": "已过期",
+    "userActive": "正常",
+    "banned": "已封禁"
+  },
+  "time": {
+    "justNow": "刚刚",
+    "minutesAgo": "{{count}} 分钟前",
+    "hoursAgo": "{{count}} 小时前",
+    "daysAgo": "{{count}} 天前"
+  },
+  "errors": {
+    "requestFailed": "请求失败，请稍后重试",
+    "network": "网络请求失败",
+    "renderTitle": "页面渲染出错了",
+    "renderUnknown": "发生了未知错误，请刷新页面重试。",
+    "reload": "刷新页面",
+    "backToDashboard": "返回仪表盘"
+  },
+  "copy": {
+    "label": "复制",
+    "copied": "已复制到剪贴板",
+    "failed": "复制失败，请手动选择文本"
+  },
+  "commandPalette": {
+    "title": "命令面板",
+    "description": "快速跳转页面、搜索模型价格或执行快捷操作",
+    "searchPlaceholder": "搜索模型、页面或功能…",
+    "empty": "没有匹配的结果",
+    "pagesGroup": "页面",
+    "modelsGroup": "模型价格",
+    "actionsGroup": "快捷操作",
+    "createKey": "创建 API 密钥",
+    "redeemQuota": "兑换额度",
+    "browsePricing": "浏览模型广场"
+  },
+  "loading": {
+    "restoringSession": "正在恢复会话…",
+    "adminModule": "正在加载管理模块…"
+  },
+  "notFound": {
+    "message": "这个页面不存在，或已被移动到其他位置。",
+    "back": "返回仪表盘"
+  },
+  "authLayout": {
+    "featureTitle1": "密钥只属于你",
+    "featureDesc1": "上游渠道密钥 AES-256-GCM 加密，用户密钥仅存 SHA-256 摘要。",
+    "featureTitle2": "额度精确到每次请求",
+    "featureDesc2": "预扣 → 结算 → 退款，按 token 实时计费，余额响应头即时回写。",
+    "featureTitle3": "一个端点，全部模型",
+    "featureDesc3": "OpenAI、Azure、Claude、Gemini 与自定义上游统一协议接入。",
+    "statModels": "{{count}}+ 模型",
+    "statUptime": "99.9% 可用性",
+    "statLatency": "P95 < 900ms",
+    "termsPrefix": "继续即表示同意",
+    "termsLink": "服务条款",
+    "termsAnd": "与",
+    "privacy": "隐私政策"
+  },
+  "models": {
+    "other": "其他",
+    "descriptions": {
+      "gpt-4o": "旗舰多模态模型，均衡的推理与视觉能力。",
+      "gpt-4o-mini": "轻量高性价比，适合大批量文本任务。",
+      "o4-mini": "推理优化模型，链式思考与代码生成。",
+      "claude-sonnet-4": "长上下文写作与复杂代码重构的首选。",
+      "claude-opus-4": "最深度的推理能力，面向高难度任务。",
+      "gemini-2.5-pro": "百万级上下文，超长文档与视频理解。",
+      "gemini-2.5-flash": "极低延迟的多模态模型，流式对话友好。",
+      "deepseek-v3": "中文与代码场景的高性价比开源模型。",
+      "text-embedding-3-large": "3072 维向量，检索与聚类场景。",
+      "default": "OpenAI 兼容模型，按上游官方定价计费。"
+    }
   }
 }

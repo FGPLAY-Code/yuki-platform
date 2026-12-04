@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Loader2,
@@ -58,12 +59,12 @@ import {
 import { cn } from '@/lib/utils'
 import { formatNumber } from '@/lib/format'
 
-const typeLabel: Record<ChannelType, string> = {
-  openai: 'OpenAI',
-  azure: 'Azure',
-  claude: 'Claude',
-  gemini: 'Gemini',
-  custom: '自定义',
+const typeLabelKeys: Record<ChannelType, string> = {
+  openai: 'channels.types.openai',
+  azure: 'channels.types.azure',
+  claude: 'channels.types.claude',
+  gemini: 'channels.types.gemini',
+  custom: 'channels.types.custom',
 }
 
 const typeOptions: ChannelType[] = ['openai', 'azure', 'claude', 'gemini', 'custom']
@@ -93,6 +94,7 @@ const typeToInt: Record<ChannelType, number> = {
 }
 
 export function AdminChannelsPage() {
+  const { t } = useTranslation('admin')
   const queryClient = useQueryClient()
   const [testingId, setTestingId] = useState<number | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -125,9 +127,17 @@ export function AdminChannelsPage() {
     setTestingId(channel.id)
     try {
       const result = await endpoints.adminTestChannel(channel.id)
-      toast[result.ok ? 'success' : 'error'](`「${channel.name}」${result.message}`, {
-        description: `延迟 ${result.latencyMs}ms · HTTP ${result.status}`,
-      })
+      toast[result.ok ? 'success' : 'error'](
+        t(result.ok ? 'channels.test.success' : 'channels.test.failed', {
+          name: channel.name,
+        }),
+        {
+          description: t('channels.test.description', {
+            latency: result.latencyMs,
+            status: result.status,
+          }),
+        },
+      )
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
     } catch (error) {
       toast.error(errorMessage(error))
@@ -142,8 +152,8 @@ export function AdminChannelsPage() {
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
       toast.success(
         channel.enabled
-          ? `已停用「${channel.name}」`
-          : `已启用「${channel.name}」`,
+          ? t('channels.toast.disabled', { name: channel.name })
+          : t('channels.toast.enabled', { name: channel.name }),
       )
     } catch (error) {
       toast.error(errorMessage(error))
@@ -163,10 +173,10 @@ export function AdminChannelsPage() {
   async function saveChannel(payload: ChannelPayload) {
     if (editing) {
       await endpoints.adminUpdateChannel(editing.id, payload)
-      toast.success('渠道已更新')
+      toast.success(t('channels.toast.updated'))
     } else {
       await endpoints.adminCreateChannel(payload)
-      toast.success('渠道已创建')
+      toast.success(t('channels.toast.created'))
     }
     await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
     setDialogOpen(false)
@@ -178,7 +188,7 @@ export function AdminChannelsPage() {
     try {
       await endpoints.adminDeleteChannel(deleteTarget.id)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
-      toast.success(`已删除「${deleteTarget.name}」`)
+      toast.success(t('channels.toast.deleted', { name: deleteTarget.name }))
       setDeleteTarget(null)
     } catch (error) {
       toast.error(errorMessage(error))
@@ -190,13 +200,13 @@ export function AdminChannelsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="管理 · 渠道"
-        title="渠道管理"
-        description="上游协议接入、权重路由与健康探活。渠道密钥加密存储且永不回显。"
+        eyebrow={t('channels.eyebrow')}
+        title={t('channels.title')}
+        description={t('channels.description')}
         actions={
           <Button variant="primary" onClick={openCreate}>
             <Plus />
-            新建渠道
+            {t('channels.create')}
           </Button>
         }
       />
@@ -204,25 +214,20 @@ export function AdminChannelsPage() {
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-card border border-border/70 bg-bg-card/50 px-4 py-2.5 text-[12px] text-fg-tertiary">
         <span className="flex items-center gap-1.5">
           <Server className="size-3.5" />
-          共 <span className="font-mono text-fg-secondary">{channels.length}</span> 个渠道
+          {t('channels.summary.total', { count: channels.length })}
         </span>
         <span className="h-3 w-px bg-border" />
         <span>
-          健康{' '}
-          <span className="font-mono text-success">
-            {healthyCount}/{channels.length}
-          </span>
+          {t('channels.summary.healthy', {
+            healthy: healthyCount,
+            total: channels.length,
+          })}
         </span>
         <span className="h-3 w-px bg-border" />
-        <span>
-          今日请求{' '}
-          <span className="font-mono text-fg-secondary">
-            {formatNumber(totalRequests)}
-          </span>
-        </span>
+        <span>{t('channels.summary.todayRequests', { count: totalRequests })}</span>
         <span className="ml-auto flex items-center gap-1.5">
           <StatusDot tone="success" />
-          自动探活 · 5 分钟
+          {t('channels.summary.autoProbe')}
         </span>
       </div>
 
@@ -230,15 +235,15 @@ export function AdminChannelsPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>渠道</TableHead>
-              <TableHead>类型</TableHead>
-              <TableHead>模型</TableHead>
-              <TableHead>权重 / 优先级</TableHead>
-              <TableHead>健康</TableHead>
-              <TableHead>延迟</TableHead>
-              <TableHead>今日请求</TableHead>
-              <TableHead>启用</TableHead>
-              <TableHead className="text-right">操作</TableHead>
+              <TableHead>{t('channels.table.channel')}</TableHead>
+              <TableHead>{t('channels.table.type')}</TableHead>
+              <TableHead>{t('channels.table.models')}</TableHead>
+              <TableHead>{t('channels.table.weight')}</TableHead>
+              <TableHead>{t('channels.table.health')}</TableHead>
+              <TableHead>{t('channels.table.latency')}</TableHead>
+              <TableHead>{t('channels.table.todayRequests')}</TableHead>
+              <TableHead>{t('channels.table.enabled')}</TableHead>
+              <TableHead className="text-right">{t('channels.table.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -249,10 +254,10 @@ export function AdminChannelsPage() {
                   className="py-16 text-center text-[13px] text-fg-tertiary"
                 >
                   {channelsQuery.isLoading
-                    ? '正在加载渠道…'
+                    ? t('channels.loading')
                     : channelsQuery.isError
                       ? errorMessage(channelsQuery.error)
-                      : '还没有配置上游渠道，点击右上角新建'}
+                      : t('channels.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -267,7 +272,7 @@ export function AdminChannelsPage() {
                         {channel.name}
                         {channel.health === 'down' && (
                           <Badge variant="danger" size="sm">
-                            摘除
+                            {t('channels.badge.removed')}
                           </Badge>
                         )}
                       </div>
@@ -278,14 +283,11 @@ export function AdminChannelsPage() {
                   </TableCell>
                   <TableCell>
                     <Badge variant={typeBadge[channel.type]} size="sm">
-                      {typeLabel[channel.type]}
+                      {t(typeLabelKeys[channel.type])}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-[12px]">
-                    <span className="font-mono text-fg-secondary">
-                      {channel.models.length}
-                    </span>{' '}
-                    个
+                    {t('channels.modelCount', { count: channel.models.length })}
                   </TableCell>
                   <TableCell className="font-mono text-[12px] tabular">
                     <span className="text-fg">{channel.weight}</span>
@@ -295,10 +297,12 @@ export function AdminChannelsPage() {
                     <div className="flex flex-col">
                       <span className="inline-flex items-center gap-1.5 text-[12px]">
                         <StatusDot tone={health.tone} />
-                        {health.label}
+                        {t(`channels.health.${channel.health}`)}
                       </span>
                       <span className="mt-0.5 font-mono text-[10px] text-fg-tertiary">
-                        错误率 {channel.errorRate.toFixed(1)}%
+                        {t('channels.errorRate', {
+                          rate: channel.errorRate.toFixed(1),
+                        })}
                       </span>
                     </div>
                   </TableCell>
@@ -312,7 +316,7 @@ export function AdminChannelsPage() {
                     <Switch
                       checked={channel.enabled}
                       onCheckedChange={() => toggleEnabled(channel)}
-                      aria-label="启用渠道"
+                      aria-label={t('channels.aria.enable')}
                     />
                   </TableCell>
                   <TableCell className="text-right">
@@ -329,22 +333,28 @@ export function AdminChannelsPage() {
                         ) : (
                           <Zap className="size-3" />
                         )}
-                        {testing ? '测试中' : '测试'}
+                        {testing ? t('channels.test.testing') : t('channels.test.test')}
                       </Button>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" aria-label="渠道操作">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={t('channels.aria.actions')}
+                          >
                             <MoreHorizontal className="size-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onSelect={() => openEdit(channel)}>
-                            编辑渠道
+                            {t('channels.actions.edit')}
                           </DropdownMenuItem>
                           <DropdownMenuItem
-                            onSelect={() => toast('权重与优先级可在编辑中调整')}
+                            onSelect={() =>
+                              toast(t('channels.actions.weightToast'))
+                            }
                           >
-                            调整路由权重
+                            {t('channels.actions.weightToast')}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
@@ -352,7 +362,7 @@ export function AdminChannelsPage() {
                             onSelect={() => setDeleteTarget(channel)}
                           >
                             <Trash2 />
-                            删除
+                            {t('channels.actions.delete')}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -385,21 +395,21 @@ export function AdminChannelsPage() {
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>删除渠道？</DialogTitle>
+            <DialogTitle>{t('channels.delete.title')}</DialogTitle>
             <DialogDescription>
-              「{deleteTarget?.name}」及其路由索引会被删除，使用该渠道的模型请求将自动切换到其他可用渠道。此操作不可撤销。
+              {t('channels.delete.description', { name: deleteTarget?.name })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              取消
+              {t('channels.delete.cancel')}
             </Button>
             <Button
               variant="danger-solid"
               onClick={() => void removeChannel()}
               disabled={deleting}
             >
-              {deleting ? '删除中…' : '确认删除'}
+              {deleting ? t('channels.delete.deleting') : t('channels.delete.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -423,6 +433,7 @@ function ChannelDialog({
   onSave: (payload: ChannelPayload) => Promise<void>
   onTest?: () => Promise<TestChannelResult>
 }) {
+  const { t } = useTranslation('admin')
   const [name, setName] = useState(channel?.name ?? '')
   const [type, setType] = useState<ChannelType>(channel?.type ?? 'openai')
   const [baseUrl, setBaseUrl] = useState(channel?.baseUrl ?? '')
@@ -459,7 +470,7 @@ function ChannelDialog({
 
   async function testConnection() {
     if (!onTest) {
-      toast('请先保存渠道，再使用真实配置探活')
+      toast(t('channels.dialog.saveFirst'))
       return
     }
     setTesting(true)
@@ -477,15 +488,15 @@ function ChannelDialog({
 
   async function submit() {
     if (!name.trim()) {
-      setError('请填写渠道名称')
+      setError(t('channels.dialog.nameRequired'))
       return
     }
     if (!baseUrl.trim()) {
-      setError('请填写 Base URL')
+      setError(t('channels.dialog.baseUrlRequired'))
       return
     }
     if (selectedModels.length === 0) {
-      setError('请至少选择一个模型')
+      setError(t('channels.dialog.modelsRequired'))
       return
     }
     setError('')
@@ -516,20 +527,24 @@ function ChannelDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{channel ? '编辑渠道' : '新建渠道'}</DialogTitle>
+          <DialogTitle>
+            {channel
+              ? t('channels.dialog.editTitle')
+              : t('channels.dialog.createTitle')}
+          </DialogTitle>
           <DialogDescription>
-            渠道密钥加密存储，保存后不再回显。修改留空表示保持原密钥。
+            {t('channels.dialog.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="channel-name">渠道名称</Label>
+              <Label htmlFor="channel-name">{t('channels.dialog.name')}</Label>
               <Input
                 id="channel-name"
                 className="mt-1.5"
-                placeholder="例如：OpenAI 主渠道"
+                placeholder={t('channels.dialog.namePlaceholder')}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value)
@@ -539,7 +554,7 @@ function ChannelDialog({
               />
             </div>
             <div>
-              <Label>分组</Label>
+              <Label>{t('channels.dialog.group')}</Label>
               <Select value={group} onValueChange={setGroup}>
                 <SelectTrigger className="mt-1.5">
                   <SelectValue />
@@ -554,7 +569,7 @@ function ChannelDialog({
           </div>
 
           <div>
-            <Label>协议类型</Label>
+            <Label>{t('channels.dialog.protocol')}</Label>
             <div className="mt-1.5 grid grid-cols-5 gap-1.5">
               {typeOptions.map((option) => (
                 <button
@@ -568,7 +583,7 @@ function ChannelDialog({
                       : 'border-border bg-bg-input/50 text-fg-tertiary hover:border-border-strong hover:text-fg-secondary',
                   )}
                 >
-                  {typeLabel[option]}
+                  {t(typeLabelKeys[option])}
                 </button>
               ))}
             </div>
@@ -576,7 +591,7 @@ function ChannelDialog({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <Label htmlFor="channel-url">Base URL</Label>
+              <Label htmlFor="channel-url">{t('channels.dialog.baseUrl')}</Label>
               <Input
                 id="channel-url"
                 className="mt-1.5 font-mono text-[12.5px]"
@@ -594,14 +609,14 @@ function ChannelDialog({
               />
             </div>
             <div>
-              <Label htmlFor="channel-key">上游密钥</Label>
+              <Label htmlFor="channel-key">{t('channels.dialog.apiKey')}</Label>
               <Input
                 id="channel-key"
                 type="password"
                 className="mt-1.5 font-mono text-[12.5px]"
                 placeholder={
                   channel?.keyConfigured
-                    ? '•••••••• 已配置，留空不修改'
+                    ? t('channels.dialog.apiKeyConfigured')
                     : 'sk-…'
                 }
                 value={apiKey}
@@ -612,9 +627,11 @@ function ChannelDialog({
 
           <div>
             <div className="flex items-center justify-between">
-              <Label>可用模型</Label>
+              <Label>{t('channels.dialog.models')}</Label>
               <span className="text-[11px] text-fg-tertiary">
-                已选 {selectedModels.length} 个
+                {t('channels.dialog.selectedCount', {
+                  count: selectedModels.length,
+                })}
               </span>
             </div>
             <div className="mt-2 grid max-h-32 grid-cols-2 gap-x-4 gap-y-2 overflow-y-auto rounded-control border border-border bg-bg-input/40 p-3 sm:grid-cols-3">
@@ -635,7 +652,7 @@ function ChannelDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="channel-weight">权重</Label>
+              <Label htmlFor="channel-weight">{t('channels.dialog.weight')}</Label>
               <Input
                 id="channel-weight"
                 type="number"
@@ -645,11 +662,11 @@ function ChannelDialog({
                 onChange={(e) => setWeight(e.target.value)}
               />
               <p className="mt-1 text-[10.5px] text-fg-tertiary">
-                同优先级内按权重随机分流
+                {t('channels.dialog.weightHint')}
               </p>
             </div>
             <div>
-              <Label htmlFor="channel-priority">优先级</Label>
+              <Label htmlFor="channel-priority">{t('channels.dialog.priority')}</Label>
               <Input
                 id="channel-priority"
                 type="number"
@@ -659,7 +676,7 @@ function ChannelDialog({
                 onChange={(e) => setPriority(e.target.value)}
               />
               <p className="mt-1 text-[10.5px] text-fg-tertiary">
-                数值越大越优先（同优先级按权重分流）
+                {t('channels.dialog.priorityHint')}
               </p>
             </div>
           </div>
@@ -676,13 +693,17 @@ function ChannelDialog({
               ) : (
                 <RefreshCw className="size-3.5" />
               )}
-              {testing ? '正在探活…' : '测试连接'}
+              {testing
+                ? t('channels.dialog.testing')
+                : t('channels.dialog.testConnection')}
             </Button>
             {testResult && (
               <span className="flex items-center gap-1.5 text-[11.5px]">
                 <StatusDot tone={testResult.ok ? 'success' : 'danger'} />
                 <span className={testResult.ok ? 'text-success' : 'text-danger'}>
-                  {testResult.ok ? '连接正常' : '连接失败'}
+                  {testResult.ok
+                    ? t('channels.dialog.connectionOk')
+                    : t('channels.dialog.connectionFailed')}
                 </span>
                 <span className="font-mono text-fg-tertiary">
                   · {testResult.latency}ms
@@ -691,8 +712,8 @@ function ChannelDialog({
             )}
             <span className="ml-auto text-[10.5px] text-fg-tertiary">
               {onTest
-                ? '探活使用已保存的配置真实调用 /models'
-                : '保存后可测试连接'}
+                ? t('channels.dialog.testHintSaved')
+                : t('channels.dialog.testHintUnsaved')}
             </span>
           </div>
 
@@ -701,14 +722,18 @@ function ChannelDialog({
 
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            取消
+            {t('channels.dialog.cancel')}
           </Button>
           <Button
             variant="primary"
             onClick={() => void submit()}
             disabled={saving}
           >
-            {saving ? '保存中…' : channel ? '保存更改' : '创建渠道'}
+            {saving
+              ? t('channels.dialog.saving')
+              : channel
+                ? t('channels.dialog.saveChanges')
+                : t('channels.dialog.create')}
           </Button>
         </DialogFooter>
       </DialogContent>

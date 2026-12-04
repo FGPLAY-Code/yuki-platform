@@ -63,7 +63,7 @@ export function Topbar() {
     await logout()
     queryClient.clear()
     navigate('/login', { replace: true })
-    toast.success('已退出登录')
+    toast.success(t('topbar.logoutSuccess'))
   }
 
   return (
@@ -83,12 +83,16 @@ export function Topbar() {
             variant="ghost"
             size="icon-sm"
             onClick={toggleSidebar}
-            aria-label="切换侧栏"
+            aria-label={t('topbar.toggleSidebar')}
           >
             <PanelLeft className="size-4" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent>{collapsed ? '展开侧栏' : '折叠侧栏'}</TooltipContent>
+        <TooltipContent>
+          {collapsed
+            ? t('topbar.expandSidebar')
+            : t('topbar.collapseSidebar')}
+        </TooltipContent>
       </Tooltip>
 
       <div className="flex flex-1 justify-center px-2">
@@ -142,13 +146,13 @@ export function Topbar() {
                 {t('common.notifications')}
               </span>
               <span className="rounded-tag bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-fg-tertiary">
-                {alerts.length} 条
+                {t('topbar.alertCount', { count: alerts.length })}
               </span>
             </div>
             <div className="max-h-80 overflow-y-auto p-1.5">
               {alerts.length === 0 && (
                 <div className="px-3 py-8 text-center text-[12px] text-fg-tertiary">
-                  暂无告警
+                  {t('topbar.noAlerts')}
                 </div>
               )}
               {alerts.map((alert, index) => (
@@ -186,7 +190,7 @@ export function Topbar() {
               }}
               className="block w-full border-t border-border/70 py-2 text-center text-[12px] text-fg-secondary transition-colors hover:bg-white/[0.03] hover:text-fg"
             >
-              查看全部告警
+              {t('topbar.viewAllAlerts')}
             </button>
           </PopoverContent>
         </Popover>
@@ -219,11 +223,11 @@ export function Topbar() {
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => navigate('/settings')}>
                 <Settings />
-                个人设置
+                {t('nav.settings')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => navigate('/billing')}>
                 <Wallet />
-                充值兑换
+                {t('nav.billing')}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem

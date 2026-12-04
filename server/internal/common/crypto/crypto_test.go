@@ -107,6 +107,17 @@ func TestAESGCMVersioning(t *testing.T) {
 	if _, err := NewCipher([]byte("short"), nil); err == nil {
 		t.Fatal("short master key must be rejected")
 	}
+
+	// 版本判断供批量重加密使用：旧密文需要轮换，新密文不需要。
+	if rotated.IsCurrent(encrypted) {
+		t.Fatal("v1 ciphertext must not be current while rotating")
+	}
+	if !rotated.IsCurrent(newCiphertext) {
+		t.Fatal("v2 ciphertext should be current while rotating")
+	}
+	if cipher1.IsCurrent(nil) {
+		t.Fatal("empty ciphertext must not be current")
+	}
 }
 
 func TestEd25519RoundTrip(t *testing.T) {
@@ -126,5 +137,20 @@ func TestEd25519RoundTrip(t *testing.T) {
 	signature := ed25519.Sign(private, message)
 	if !ed25519.Verify(public, message, signature) {
 		t.Fatal("signature verification failed")
+	}
+	if KeyID(public) == "" || KeyID(public) != KeyID(public) {
+		t.Fatal("kid must be stable and non-empty")
+	}
+	otherPrivate, otherPublic, err := GenerateEd25519Keys()
+	if err != nil {
+		t.Fatalf("generate other: %v", err)
+	}
+	_ = otherPrivate
+	parsedOther, err := ParseEd25519Public(otherPublic)
+	if err != nil {
+		t.Fatalf("parse other: %v", err)
+	}
+	if KeyID(public) == KeyID(parsedOther) {
+		t.Fatal("different keys must have different kids")
 	}
 }

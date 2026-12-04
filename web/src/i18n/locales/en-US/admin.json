@@ -1,0 +1,494 @@
+{
+  "overview": {
+    "eyebrow": "Admin · Platform",
+    "title": "Platform Overview",
+    "description": "A real-time snapshot of platform-wide spend, requests, users and channel health.",
+    "loading": "Loading platform metrics…",
+    "loadError": "Unable to load platform metrics",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "refreshed": "Data refreshed",
+    "stats": {
+      "todaySpend": "Spend Today",
+      "todaySpendHint": "Settled · Reconciliation normal",
+      "todayRequests": "Requests Today",
+      "activeUsersHint": "{{count}} active users",
+      "activeUsers": "Active Users",
+      "activeUsersDetail": "Users with requests in the last 7 days",
+      "channels": "Channels Online",
+      "channelsUnhealthyHint": "{{count}} channels unhealthy, automatically removed",
+      "channelsHealthyHint": "All channels operating normally",
+      "channelsAbnormal": "{{count}} abnormal",
+      "channelsNeedsAction": "Action needed"
+    },
+    "trend": {
+      "title": "Platform Request Trend",
+      "description": "Last 30 days · All channels",
+      "series": "Requests"
+    },
+    "health": {
+      "title": "Channel Health Wall",
+      "description": "Combined health checks and live traffic",
+      "manage": "Manage",
+      "empty": "No channels configured yet",
+      "status": {
+        "healthy": "Healthy",
+        "degraded": "Degraded",
+        "down": "Down"
+      }
+    },
+    "alerts": {
+      "title": "Alerts",
+      "description": "From channel health checks and quota monitoring",
+      "pending": "{{count}} pending",
+      "empty": "No alerts"
+    },
+    "recent": {
+      "title": "Recent Signups",
+      "description": "New users and registration sources",
+      "all": "View all",
+      "empty": "No users registered yet"
+    }
+  },
+  "users": {
+    "eyebrow": "Admin · Users",
+    "title": "User Management",
+    "description": "Adjust user quotas, groups and statuses. Every write action is recorded in the audit log.",
+    "export": "Export CSV",
+    "exported": "User list exported",
+    "searchPlaceholder": "Search username / email / ID",
+    "filter": {
+      "allGroups": "All groups",
+      "allStatuses": "All statuses",
+      "active": "Active",
+      "banned": "Banned"
+    },
+    "total": "{{count}} users",
+    "table": {
+      "user": "User",
+      "group": "Group",
+      "balance": "Balance",
+      "used": "Total Spend",
+      "status": "Status",
+      "createdAt": "Registered",
+      "lastActive": "Last Active",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "banned": "Banned"
+    },
+    "actions": {
+      "aria": "User actions",
+      "adjust": "Adjust quota",
+      "resetPassword": "Send password reset",
+      "resetPasswordToast": "Password reset links will be available once the M2 email service is connected",
+      "unban": "Unban",
+      "ban": "Ban user"
+    },
+    "empty": {
+      "loading": "Loading users…",
+      "none": "No matching users"
+    },
+    "pagination": {
+      "total": "{{count}} users in total",
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "toast": {
+      "auditWritten": "Action written to the audit log"
+    },
+    "adjust": {
+      "title": "Adjust User Quota",
+      "auditNotice": "This action is recorded in the audit log with the operator, time and quota change.",
+      "currentBalance": "Current balance",
+      "amount": "Add quota (USD)",
+      "note": "Note",
+      "notePlaceholder": "e.g. Ticket #123 channel degradation compensation",
+      "invalidAmount": "Enter an amount greater than 0",
+      "cancel": "Cancel",
+      "submit": "Confirm adjustment",
+      "submitting": "Submitting…"
+    },
+    "ban": {
+      "title": "Ban user?",
+      "unbanTitle": "Unban user?",
+      "unbanDescription": "\"{{name}}\" will regain API access.",
+      "banDescription": "All API keys for \"{{name}}\" will be revoked immediately and requests will return 403.",
+      "cancel": "Cancel",
+      "confirmBan": "Confirm ban",
+      "confirmUnban": "Unban"
+    },
+    "csv": {
+      "id": "User ID",
+      "username": "Username",
+      "email": "Email",
+      "group": "Group",
+      "balance": "Balance (USD)",
+      "used": "Used (USD)",
+      "status": "Status",
+      "createdAt": "Registered At"
+    }
+  },
+  "channels": {
+    "eyebrow": "Admin · Channels",
+    "title": "Channel Management",
+    "description": "Upstream protocol integration, weighted routing and health checks. Channel keys are encrypted at rest and never displayed again.",
+    "create": "New Channel",
+    "summary": {
+      "total": "{{count}} channels",
+      "healthy": "Health {{healthy}}/{{total}}",
+      "todayRequests": "Requests today {{count}}",
+      "autoProbe": "Auto probe · every 5 min"
+    },
+    "types": {
+      "openai": "OpenAI",
+      "azure": "Azure",
+      "claude": "Claude",
+      "gemini": "Gemini",
+      "custom": "Custom"
+    },
+    "table": {
+      "channel": "Channel",
+      "type": "Type",
+      "models": "Models",
+      "weight": "Weight / Priority",
+      "health": "Health",
+      "latency": "Latency",
+      "todayRequests": "Requests Today",
+      "enabled": "Enabled",
+      "actions": "Actions"
+    },
+    "health": {
+      "healthy": "Healthy",
+      "degraded": "Degraded",
+      "down": "Down"
+    },
+    "badge": {
+      "removed": "Removed"
+    },
+    "modelCount": "{{count}} models",
+    "errorRate": "Error rate {{rate}}%",
+    "loading": "Loading channels…",
+    "empty": "No upstream channels configured yet. Click New Channel in the top right.",
+    "aria": {
+      "enable": "Enable channel",
+      "actions": "Channel actions"
+    },
+    "test": {
+      "testing": "Testing",
+      "test": "Test",
+      "success": "\"{{name}}\" passed the health check",
+      "failed": "\"{{name}}\" failed the health check",
+      "description": "Latency {{latency}}ms · HTTP {{status}}"
+    },
+    "toast": {
+      "enabled": "\"{{name}}\" enabled",
+      "disabled": "\"{{name}}\" disabled",
+      "updated": "Channel updated",
+      "created": "Channel created",
+      "deleted": "\"{{name}}\" deleted"
+    },
+    "delete": {
+      "title": "Delete channel?",
+      "description": "\"{{name}}\" and its routing index will be deleted. Model requests using this channel will automatically fail over to other available channels. This action cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Confirm delete",
+      "deleting": "Deleting…"
+    },
+    "dialog": {
+      "editTitle": "Edit Channel",
+      "createTitle": "New Channel",
+      "description": "Channel keys are encrypted at rest and will not be shown again after saving. Leave blank to keep the existing key.",
+      "name": "Channel name",
+      "namePlaceholder": "e.g. OpenAI Primary",
+      "group": "Group",
+      "protocol": "Protocol",
+      "baseUrl": "Base URL",
+      "apiKey": "Upstream key",
+      "apiKeyConfigured": "•••••••• Configured, leave blank to keep",
+      "models": "Available models",
+      "selectedCount": "{{count}} selected",
+      "weight": "Weight",
+      "weightHint": "Randomized by weight within the same priority",
+      "priority": "Priority",
+      "priorityHint": "Higher values take precedence (ties are distributed by weight)",
+      "testConnection": "Test connection",
+      "testing": "Testing connection…",
+      "connectionOk": "Connection OK",
+      "connectionFailed": "Connection failed",
+      "testHintSaved": "Health check calls /models using the saved configuration",
+      "testHintUnsaved": "Save the channel to enable connection testing",
+      "saveFirst": "Save the channel first to run a health check with the real configuration",
+      "nameRequired": "Enter a channel name",
+      "baseUrlRequired": "Enter the Base URL",
+      "modelsRequired": "Select at least one model",
+      "cancel": "Cancel",
+      "saving": "Saving…",
+      "saveChanges": "Save changes",
+      "create": "Create channel"
+    },
+    "actions": {
+      "edit": "Edit channel",
+      "weightToast": "Weight and priority can be adjusted while editing",
+      "delete": "Delete"
+    }
+  },
+  "pricing": {
+    "eyebrow": "Admin · Pricing",
+    "title": "Pricing Management",
+    "description": "Maintain model ratios and displayed unit prices. Input and output prices are anchored to USD / 1M tokens.",
+    "sync": "Sync Upstream",
+    "syncToast": "Upstream price sync will be available in M2. Please maintain prices manually for now.",
+    "saveAll": "Save All",
+    "saveAllCount": "Save All ({{count}})",
+    "table": {
+      "model": "Model",
+      "provider": "Provider",
+      "input": "Input · $/1M",
+      "output": "Output · $/1M",
+      "ratio": "Ratio",
+      "status": "Status",
+      "save": "Save"
+    },
+    "loading": "Loading pricing…",
+    "empty": "No model pricing yet",
+    "unsaved": "Unsaved",
+    "status": {
+      "enabled": "Enabled",
+      "disabled": "Disabled"
+    },
+    "aria": {
+      "saveRow": "Save this row"
+    },
+    "tip": {
+      "label": "Note",
+      "text": "Ratio = input price ÷ $0.50; the output ratio is derived automatically from output price ÷ input price. Price changes do not affect already-settled historical requests.",
+      "audit": "Pricing changes are written to the audit log"
+    },
+    "toast": {
+      "saved": "\"{{name}}\" pricing saved",
+      "savedDesc": "Written to the audit log",
+      "savedAll": "Saved pricing for {{count}} models",
+      "savedAllDesc": "New prices take effect on the next request"
+    },
+    "error": {
+      "inputInvalid": "Input price must be a non-negative number",
+      "outputInvalid": "Output price must be a non-negative number"
+    }
+  },
+  "redemptions": {
+    "eyebrow": "Admin · Redemptions",
+    "title": "Redemption Codes",
+    "description": "Generate recharge codes in bulk. Plaintext codes are shown only once at generation, so export them promptly.",
+    "activeBatches": "{{count}} active batches",
+    "generate": {
+      "title": "Bulk Generate",
+      "description": "Each redemption code can be used only once",
+      "amount": "Amount (USD)",
+      "count": "Quantity",
+      "expiry": "Expires In",
+      "expiry30": "30 days",
+      "expiry90": "90 days",
+      "expiry180": "180 days",
+      "expiry365": "1 year",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. December community event",
+      "total": "Total Value",
+      "submit": "Generate Codes",
+      "submitting": "Generating…",
+      "footnote": "Generation is written to the audit log; plaintext codes cannot be viewed again",
+      "errorAmount": "Amount must be greater than 0",
+      "errorCount": "Quantity must be between 1 and 500",
+      "errorExpiry": "Validity must be between 1 and 3650 days"
+    },
+    "result": {
+      "title": "Generated in This Batch",
+      "summary": "{{count}} codes · Batch {{batch}} · Shown only once",
+      "placeholder": "Plaintext codes will be shown here once after generation",
+      "copyAll": "Copy All",
+      "export": "Export CSV",
+      "emptyTitle": "No codes generated yet",
+      "emptyDescription": "Enter an amount and quantity on the left, then click Generate to see results here.",
+      "copyCode": "Copy code"
+    },
+    "toast": {
+      "generated": "Generated {{count}} codes",
+      "generatedDesc": "Batch {{batch}} · Total value {{amount}}",
+      "copied": "Copied {{count}} codes",
+      "copyFailed": "Copy failed",
+      "exported": "Codes exported as CSV",
+      "batchVoided": "Batch {{batch}} voided",
+      "batchVoidedDesc": "{{count}} unused codes invalidated"
+    },
+    "batches": {
+      "title": "Batch History",
+      "description": "Track code generation, usage and voiding",
+      "export": "Export All",
+      "exported": "Batch history exported",
+      "loading": "Loading batches…",
+      "empty": "No codes have been generated yet"
+    },
+    "table": {
+      "batchNo": "Batch No.",
+      "amount": "Amount",
+      "usage": "Usage",
+      "status": "Status",
+      "createdAt": "Created",
+      "expiresAt": "Expires",
+      "note": "Note",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "void": "Voided"
+    },
+    "void": "Void",
+    "csv": {
+      "batchNo": "Batch No.",
+      "amount": "Amount",
+      "count": "Quantity",
+      "used": "Used",
+      "status": "Status",
+      "createdAt": "Created At",
+      "expiresAt": "Expires At",
+      "note": "Note"
+    }
+  },
+  "logs": {
+    "eyebrow": "Admin · Logs",
+    "title": "Platform Logs",
+    "description": "Platform-wide request logs and administrator audit logs. Audit records cannot be deleted and are retained for 180 days.",
+    "export": "Export CSV",
+    "exported": "Logs exported",
+    "tabs": {
+      "flow": "Request Logs",
+      "audit": "Audit Log"
+    },
+    "flow": {
+      "searchPlaceholder": "Search request ID",
+      "allModels": "All models",
+      "allStatuses": "All statuses",
+      "statusSuccess": "Success",
+      "statusError": "Failed",
+      "recent": "Latest {{count}}",
+      "loading": "Loading request logs…",
+      "empty": "No matching request logs",
+      "totalPages": "{{total}} records · Page {{page}} of {{pages}}"
+    },
+    "table": {
+      "time": "Time",
+      "requestId": "Request ID",
+      "model": "Model",
+      "key": "Key",
+      "tokens": "Tokens",
+      "spend": "Spend",
+      "channel": "Channel",
+      "status": "Status",
+      "latency": "Latency"
+    },
+    "audit": {
+      "searchPlaceholder": "Search operator / action / target",
+      "total": "{{count}} records",
+      "loading": "Loading audit logs…",
+      "empty": "No matching audit records",
+      "totalPages": "{{total}} records · Page {{page}} of {{pages}}"
+    },
+    "auditTable": {
+      "time": "Time",
+      "actor": "Operator",
+      "action": "Action",
+      "target": "Target",
+      "detail": "Details",
+      "ip": "Source IP"
+    },
+    "pagination": {
+      "prev": "Previous",
+      "next": "Next"
+    },
+    "status": {
+      "success": "Success",
+      "error": "Failed",
+      "timeout": "Timeout"
+    },
+    "auditActions": {
+      "createChannel": "Create channel",
+      "updateChannel": "Update channel",
+      "deleteChannel": "Delete channel",
+      "enableChannel": "Enable channel",
+      "disableChannel": "Disable channel",
+      "updateSettings": "Update site settings",
+      "generateRedemptions": "Generate redemption codes",
+      "voidBatch": "Void redemption batch",
+      "voidRedemption": "Void redemption code",
+      "adjustUser": "Adjust user",
+      "deleteUser": "Delete user",
+      "updatePricing": "Update model pricing",
+      "deletePricing": "Delete model pricing"
+    },
+    "csv": {
+      "flowTime": "Time",
+      "requestId": "Request ID",
+      "model": "Model",
+      "key": "Key",
+      "spendUsd": "Spend (USD)",
+      "channel": "Channel",
+      "status": "Status",
+      "latencyMs": "Latency (ms)",
+      "auditTime": "Time",
+      "actor": "Operator",
+      "action": "Action",
+      "target": "Target",
+      "detail": "Details",
+      "ip": "IP"
+    }
+  },
+  "settings": {
+    "eyebrow": "Admin · Site",
+    "title": "Site Settings",
+    "description": "Control registration, signup bonus, rate limits and site announcements. All changes take effect immediately and are written to the audit log.",
+    "save": "Save Settings",
+    "saving": "Saving…",
+    "toast": {
+      "saved": "Site settings saved",
+      "savedDesc": "Configuration hot-reloaded; no restart required"
+    },
+    "sections": {
+      "register": "Registration & Quota",
+      "registerDesc": "Default policy for new users joining the platform",
+      "rateLimit": "Rate Limits",
+      "rateLimitDesc": "Default thresholds protecting upstream and platform stability",
+      "site": "Site Information",
+      "siteDesc": "Brand and announcements visible to users",
+      "security": "Security & Compliance",
+      "securityDesc": "Access control and audit log retention"
+    },
+    "registerEnabled": "Open Registration",
+    "registerEnabledDesc": "When disabled, only administrators can create accounts",
+    "giftQuota": "Signup Bonus",
+    "giftQuotaHint": "Granted once when a new user registers",
+    "rateLimitUser": "Per-User Rate Limit",
+    "rateLimitUserHint": "e.g. 60/min",
+    "rateLimitIP": "Per-IP Rate Limit",
+    "rateLimitIPHint": "e.g. 20/min",
+    "retryTimes": "Upstream Retries",
+    "retryTimesHint": "Switch channels on 5xx / 429",
+    "rateLimitNotePrefix": "Requests over the limit return 429 with a",
+    "rateLimitNoteSuffix": "header; per-channel rate limits are configured separately while editing a channel.",
+    "siteName": "Site Name",
+    "announcement": "Site Announcement",
+    "announcementHint": "Plain text only. Leave blank to hide the announcement bar",
+    "maintenance": "Maintenance Mode",
+    "maintenanceActive": "Enabled",
+    "maintenanceDesc": "When enabled, non-admin /v1 model requests return 503 for emergency maintenance.",
+    "usersBlocked": "Users cannot access",
+    "normal": "Operating normally",
+    "retention": "Audit Log Retention",
+    "retentionHint": "Archived according to this policy starting in M2 (all records retained for now)",
+    "retention90": "90 days",
+    "retention180": "180 days",
+    "retention365": "365 days",
+    "securityNote": "Policies such as registration email domain allowlists and two-factor authentication will be available in M2.",
+    "footerNote": "Configuration is written to the PostgreSQL settings table and takes effect on the next request"
+  }
+}

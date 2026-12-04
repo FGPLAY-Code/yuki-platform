@@ -226,6 +226,20 @@ func (c *Cipher) Decrypt(data []byte) ([]byte, error) {
 	return aead.Open(nil, nonce, data[1+nonceSize:], nil)
 }
 
+// CurrentVersion 返回新写入密文使用的密钥版本。
+func (c *Cipher) CurrentVersion() byte { return c.currentVersion }
+
+// IsCurrent 判断密文是否已由当前主密钥加密；空值返回 false。
+func (c *Cipher) IsCurrent(data []byte) bool {
+	return len(data) > 0 && data[0] == c.currentVersion
+}
+
+// KeyID 返回 Ed25519 公钥的稳定短标识（base64url(sha256(pub)[:8])），用作 JWT kid。
+func KeyID(pub ed25519.PublicKey) string {
+	sum := sha256.Sum256(pub)
+	return base64.RawURLEncoding.EncodeToString(sum[:8])
+}
+
 // GenerateEd25519Keys 生成 JWT 用的 Ed25519 密钥对（base64 std）。
 func GenerateEd25519Keys() (privateB64, publicB64 string, err error) {
 	pub, priv, err := ed25519.GenerateKey(rand.Reader)

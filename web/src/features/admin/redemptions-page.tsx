@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Copy,
@@ -42,6 +43,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 
 export function AdminRedemptionsPage() {
+  const { t } = useTranslation('admin')
   const queryClient = useQueryClient()
   const [amount, setAmount] = useState('10')
   const [count, setCount] = useState('50')
@@ -68,10 +70,11 @@ export function AdminRedemptionsPage() {
       setGenerated(batch.codes)
       setGeneratedBatchNo(batch.batchNo)
       void queryClient.invalidateQueries({ queryKey: ['admin', 'redemptions'] })
-      toast.success(`已生成 ${batch.count} 个兑换码`, {
-        description: `批次 ${batch.batchNo} · 总面额 ${formatUSD(
-          (batch.quota / 500_000) * batch.count,
-        )}`,
+      toast.success(t('redemptions.toast.generated', { count: batch.count }), {
+        description: t('redemptions.toast.generatedDesc', {
+          batch: batch.batchNo,
+          amount: formatUSD((batch.quota / 500_000) * batch.count),
+        }),
       })
     },
     onError: (mutationError) => {
@@ -88,15 +91,15 @@ export function AdminRedemptionsPage() {
     const countValue = Math.floor(Number(count))
     const days = Math.floor(Number(expiryDays))
     if (!Number.isFinite(amountValue) || amountValue <= 0) {
-      setError('面额必须大于 0')
+      setError(t('redemptions.generate.errorAmount'))
       return
     }
     if (!Number.isFinite(countValue) || countValue < 1 || countValue > 500) {
-      setError('生成数量需在 1–500 之间')
+      setError(t('redemptions.generate.errorCount'))
       return
     }
     if (!Number.isFinite(days) || days < 1 || days > 3650) {
-      setError('有效期需在 1–3650 天之间')
+      setError(t('redemptions.generate.errorExpiry'))
       return
     }
     setError('')
@@ -112,7 +115,9 @@ export function AdminRedemptionsPage() {
     if (!generated) return
     const ok = await copyText(generated.join('\n'))
     toast[ok ? 'success' : 'error'](
-      ok ? `已复制 ${generated.length} 个兑换码` : '复制失败',
+      ok
+        ? t('redemptions.toast.copied', { count: generated.length })
+        : t('redemptions.toast.copyFailed'),
     )
   }
 
@@ -122,15 +127,17 @@ export function AdminRedemptionsPage() {
       `yuki-redemption-${Date.now()}.csv`,
       [['code'], ...generated.map((code) => [code])],
     )
-    toast.success('兑换码已导出为 CSV')
+    toast.success(t('redemptions.toast.exported'))
   }
 
   async function voidBatch(batch: RedemptionBatch) {
     try {
       const result = await endpoints.adminVoidBatch(batch.batchNo)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'redemptions'] })
-      toast.success(`批次 ${batch.batchNo} 已作废`, {
-        description: `${result.voided} 张未使用兑换码已失效`,
+      toast.success(t('redemptions.toast.batchVoided', { batch: batch.batchNo }), {
+        description: t('redemptions.toast.batchVoidedDesc', {
+          count: result.voided,
+        }),
       })
     } catch (voidError) {
       toast.error(errorMessage(voidError))
@@ -140,12 +147,14 @@ export function AdminRedemptionsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="管理 · 兑换码"
-        title="兑换码"
-        description="批量生成充值兑换码。明文仅在生成时展示一次，请及时导出。"
+        eyebrow={t('redemptions.eyebrow')}
+        title={t('redemptions.title')}
+        description={t('redemptions.description')}
         actions={
           <Badge variant="outline">
-            {batches.filter((b) => b.status === 'active').length} 个有效批次
+            {t('redemptions.activeBatches', {
+              count: batches.filter((b) => b.status === 'active').length,
+            })}
           </Badge>
         }
       />
@@ -153,13 +162,13 @@ export function AdminRedemptionsPage() {
       <div className="grid items-start gap-4 lg:grid-cols-5">
         <SectionCard
           className="lg:col-span-2"
-          title="批量生成"
-          description="每个兑换码只能使用一次"
+          title={t('redemptions.generate.title')}
+          description={t('redemptions.generate.description')}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label htmlFor="redeem-amount">面额（USD）</Label>
+                <Label htmlFor="redeem-amount">{t('redemptions.generate.amount')}</Label>
                 <div className="relative mt-1.5">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[13px] text-fg-tertiary">
                     $
@@ -178,7 +187,7 @@ export function AdminRedemptionsPage() {
                 </div>
               </div>
               <div>
-                <Label htmlFor="redeem-count">数量</Label>
+                <Label htmlFor="redeem-count">{t('redemptions.generate.count')}</Label>
                 <Input
                   id="redeem-count"
                   type="number"
@@ -195,33 +204,33 @@ export function AdminRedemptionsPage() {
             </div>
 
             <div>
-              <Label>有效期</Label>
+              <Label>{t('redemptions.generate.expiry')}</Label>
               <Select value={expiryDays} onValueChange={setExpiryDays}>
                 <SelectTrigger className="mt-1.5">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="30">30 天</SelectItem>
-                  <SelectItem value="90">90 天</SelectItem>
-                  <SelectItem value="180">180 天</SelectItem>
-                  <SelectItem value="365">1 年</SelectItem>
+                  <SelectItem value="30">{t('redemptions.generate.expiry30')}</SelectItem>
+                  <SelectItem value="90">{t('redemptions.generate.expiry90')}</SelectItem>
+                  <SelectItem value="180">{t('redemptions.generate.expiry180')}</SelectItem>
+                  <SelectItem value="365">{t('redemptions.generate.expiry365')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div>
-              <Label htmlFor="redeem-note">备注（可选）</Label>
+              <Label htmlFor="redeem-note">{t('redemptions.generate.note')}</Label>
               <Input
                 id="redeem-note"
                 className="mt-1.5"
-                placeholder="例如：12 月社区活动"
+                placeholder={t('redemptions.generate.notePlaceholder')}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
             </div>
 
             <div className="flex items-center justify-between rounded-control border border-border/70 bg-bg-input/40 px-3 py-2.5 text-[12px]">
-              <span className="text-fg-tertiary">总面额</span>
+              <span className="text-fg-tertiary">{t('redemptions.generate.total')}</span>
               <span className="font-mono text-[13px] tabular text-fg">
                 {formatUSD(totalAmount)}
               </span>
@@ -240,10 +249,12 @@ export function AdminRedemptionsPage() {
               ) : (
                 <Wand2 className="size-4" />
               )}
-              {generateMutation.isPending ? '生成中…' : '生成兑换码'}
+              {generateMutation.isPending
+                ? t('redemptions.generate.submitting')
+                : t('redemptions.generate.submit')}
             </Button>
             <p className="text-center text-[10.5px] text-fg-tertiary">
-              生成操作将写入审计日志，明文不可再次查看
+              {t('redemptions.generate.footnote')}
             </p>
           </div>
         </SectionCard>
@@ -253,23 +264,26 @@ export function AdminRedemptionsPage() {
             <div>
               <h3 className="flex items-center gap-2 text-[15px] font-semibold text-fg">
                 <Ticket className="size-4 text-fg-tertiary" />
-                本次生成结果
+                {t('redemptions.result.title')}
               </h3>
               <p className="mt-0.5 text-[12px] text-fg-secondary">
                 {generated
-                  ? `${generated.length} 个兑换码 · 批次 ${generatedBatchNo} · 仅展示一次`
-                  : '生成后将在此一次性展示明文'}
+                  ? t('redemptions.result.summary', {
+                      count: generated.length,
+                      batch: generatedBatchNo,
+                    })
+                  : t('redemptions.result.placeholder')}
               </p>
             </div>
             {generated && (
               <div className="flex items-center gap-1.5">
                 <Button variant="secondary" size="sm" onClick={copyAll}>
                   <Copy className="size-3.5" />
-                  复制全部
+                  {t('redemptions.result.copyAll')}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={exportCodes}>
                   <Download className="size-3.5" />
-                  导出 CSV
+                  {t('redemptions.result.export')}
                 </Button>
               </div>
             )}
@@ -278,8 +292,8 @@ export function AdminRedemptionsPage() {
           {!generated ? (
             <EmptyState
               icon={Ticket}
-              title="尚未生成兑换码"
-              description="填写左侧面额与数量后点击生成，结果会在此展示。"
+              title={t('redemptions.result.emptyTitle')}
+              description={t('redemptions.result.emptyDescription')}
             />
           ) : (
             <div className="grid max-h-[342px] grid-cols-1 gap-1.5 overflow-y-auto p-4 sm:grid-cols-2">
@@ -291,7 +305,7 @@ export function AdminRedemptionsPage() {
                   <code className="flex-1 truncate font-mono text-[11.5px] tracking-wide text-fg-secondary">
                     {code}
                   </code>
-                  <CopyButton value={code} label="复制兑换码" />
+                  <CopyButton value={code} label={t('redemptions.result.copyCode')} />
                 </div>
               ))}
             </div>
@@ -302,9 +316,11 @@ export function AdminRedemptionsPage() {
       <Card className="mt-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>
-            <h3 className="text-[15px] font-semibold text-fg">批次记录</h3>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('redemptions.batches.title')}
+            </h3>
             <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-              追踪兑换码的生成、使用与作废
+              {t('redemptions.batches.description')}
             </p>
           </div>
           <Button
@@ -314,7 +330,16 @@ export function AdminRedemptionsPage() {
               downloadCSV(
                 'yuki-redemption-batches.csv',
                 [
-                  ['批次号', '面额', '数量', '已用', '状态', '创建时间', '过期时间', '备注'],
+                  [
+                    t('redemptions.csv.batchNo'),
+                    t('redemptions.csv.amount'),
+                    t('redemptions.csv.count'),
+                    t('redemptions.csv.used'),
+                    t('redemptions.csv.status'),
+                    t('redemptions.csv.createdAt'),
+                    t('redemptions.csv.expiresAt'),
+                    t('redemptions.csv.note'),
+                  ],
                   ...batches.map((b) => [
                     b.batchNo,
                     b.amount,
@@ -327,25 +352,27 @@ export function AdminRedemptionsPage() {
                   ]),
                 ],
               )
-              toast.success('批次记录已导出')
+              toast.success(t('redemptions.batches.exported'))
             }}
           >
             <Download className="size-3.5" />
-            导出全部
+            {t('redemptions.batches.export')}
           </Button>
         </div>
 
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>批次号</TableHead>
-              <TableHead>面额</TableHead>
-              <TableHead className="min-w-[150px]">使用情况</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead>创建时间</TableHead>
-              <TableHead>过期时间</TableHead>
-              <TableHead>备注</TableHead>
-              <TableHead className="text-right">操作</TableHead>
+              <TableHead>{t('redemptions.table.batchNo')}</TableHead>
+              <TableHead>{t('redemptions.table.amount')}</TableHead>
+              <TableHead className="min-w-[150px]">
+                {t('redemptions.table.usage')}
+              </TableHead>
+              <TableHead>{t('redemptions.table.status')}</TableHead>
+              <TableHead>{t('redemptions.table.createdAt')}</TableHead>
+              <TableHead>{t('redemptions.table.expiresAt')}</TableHead>
+              <TableHead>{t('redemptions.table.note')}</TableHead>
+              <TableHead className="text-right">{t('redemptions.table.actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -356,10 +383,10 @@ export function AdminRedemptionsPage() {
                   className="py-14 text-center text-[12.5px] text-fg-tertiary"
                 >
                   {batchesQuery.isLoading
-                    ? '正在加载批次…'
+                    ? t('redemptions.batches.loading')
                     : batchesQuery.isError
                       ? errorMessage(batchesQuery.error)
-                      : '还没有生成过兑换码'}
+                      : t('redemptions.batches.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -389,7 +416,9 @@ export function AdminRedemptionsPage() {
                       variant={batch.status === 'active' ? 'success' : 'default'}
                       size="sm"
                     >
-                      {batch.status === 'active' ? '有效' : '已作废'}
+                      {batch.status === 'active'
+                        ? t('redemptions.status.active')
+                        : t('redemptions.status.void')}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-[11.5px] text-fg-tertiary">
@@ -410,7 +439,7 @@ export function AdminRedemptionsPage() {
                       onClick={() => void voidBatch(batch)}
                     >
                       <TicketX className="size-3" />
-                      作废
+                      {t('redemptions.void')}
                     </Button>
                   </TableCell>
                 </TableRow>

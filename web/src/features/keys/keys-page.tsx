@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
+import { useTranslation, Trans } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   KeyRound,
@@ -18,8 +19,8 @@ import { errorMessage } from '@/lib/api-client'
 import { toApiKey } from '@/lib/adapters'
 import { modelMeta } from '@/lib/model-meta'
 import {
+  formatDate,
   formatQuota,
-  formatRelative,
   QUOTA_PER_USD,
 } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
@@ -66,6 +67,7 @@ import {
 } from '@/components/ui/table'
 
 export function KeysPage() {
+  const { t } = useTranslation('user')
   const [searchParams, setSearchParams] = useSearchParams()
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
@@ -108,8 +110,8 @@ export function KeysPage() {
       void queryClient.invalidateQueries({ queryKey: ['tokens'] })
       toast.success(
         key.status === 'active'
-          ? `已禁用「${key.name}」`
-          : `已启用「${key.name}」`,
+          ? t('keys.toast.disabled', { name: key.name })
+          : t('keys.toast.enabled', { name: key.name }),
       )
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -119,7 +121,9 @@ export function KeysPage() {
     mutationFn: (id: number) => endpoints.deleteToken(id),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['tokens'] })
-      toast.success(`已删除「${deleteTarget?.name ?? ''}」`)
+      toast.success(
+        t('keys.toast.deleted', { name: deleteTarget?.name ?? '' }),
+      )
       setDeleteTarget(null)
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -130,7 +134,7 @@ export function KeysPage() {
       endpoints.updateToken(id, { name }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['tokens'] })
-      toast.success('密钥名称已更新')
+      toast.success(t('keys.toast.renamed'))
       setRenameTarget(null)
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -141,18 +145,30 @@ export function KeysPage() {
     await queryClient.invalidateQueries({ queryKey: ['tokens'] })
     setCreateOpen(false)
     setRevealedKey(result.key)
-    toast.success('API 密钥已创建')
+    toast.success(t('keys.toast.created'))
+  }
+
+  function lastUsedLabel(iso: string) {
+    const diff = Date.now() - new Date(iso).getTime()
+    const minutes = Math.floor(diff / 60_000)
+    if (minutes < 1) return t('keys.lastUsed.justNow')
+    if (minutes < 60) return t('keys.lastUsed.minutes', { count: minutes })
+    const hours = Math.floor(minutes / 60)
+    if (hours < 24) return t('keys.lastUsed.hours', { count: hours })
+    const days = Math.floor(hours / 24)
+    if (days < 30) return t('keys.lastUsed.days', { count: days })
+    return formatDate(iso)
   }
 
   return (
     <>
       <PageHeader
-        title="API 密钥"
-        description="创建和管理用于调用 Yuki API 的密钥。明文仅在创建时展示一次。"
+        title={t('keys.title')}
+        description={t('keys.description')}
         actions={
           <Button variant="primary" onClick={() => setCreateOpen(true)}>
             <Plus />
-            创建 API 密钥
+            {t('keys.createAction')}
           </Button>
         }
       />
@@ -160,10 +176,15 @@ export function KeysPage() {
       <div className="mb-4 flex items-start gap-3 rounded-card border border-info/20 bg-info/[0.05] px-4 py-3">
         <ShieldAlert className="mt-0.5 size-4 shrink-0 text-info" />
         <div>
-          <div className="text-[12.5px] font-medium text-fg">密钥安全提示</div>
+          <div className="text-[12.5px] font-medium text-fg">
+            {t('keys.security.title')}
+          </div>
           <p className="mt-0.5 text-[12px] leading-relaxed text-fg-secondary">
-            服务端仅保存密钥的 SHA-256 摘要。明文密钥在创建后<strong className="font-medium text-fg">仅展示一次</strong>
-            ，请立即复制并存入密钥管理工具。
+            <Trans
+              ns="user"
+              i18nKey="keys.security.body"
+              components={{ strong: <strong className="font-medium text-fg" /> }}
+            />
           </p>
         </div>
       </div>
@@ -172,13 +193,17 @@ export function KeysPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>名称</TableHead>
-              <TableHead>密钥</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead className="min-w-[180px]">额度用量</TableHead>
-              <TableHead>模型范围</TableHead>
-              <TableHead>最近使用</TableHead>
-              <TableHead className="text-right">操作</TableHead>
+              <TableHead>{t('keys.table.name')}</TableHead>
+              <TableHead>{t('keys.table.key')}</TableHead>
+              <TableHead>{t('keys.table.status')}</TableHead>
+              <TableHead className="min-w-[180px]">
+                {t('keys.table.quota')}
+              </TableHead>
+              <TableHead>{t('keys.table.models')}</TableHead>
+              <TableHead>{t('keys.table.lastUsed')}</TableHead>
+              <TableHead className="text-right">
+                {t('keys.table.actions')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -199,19 +224,22 @@ export function KeysPage() {
                       <code className="font-mono text-[11.5px] text-fg-secondary">
                         {key.prefix}
                       </code>
-                      <CopyButton value={key.prefix} label="复制密钥前缀" />
+                      <CopyButton
+                        value={key.prefix}
+                        label={t('keys.copyPrefix')}
+                      />
                     </span>
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1.5 text-[12.5px]">
                       <StatusDot tone={status.tone} />
-                      {status.label}
+                      {t(`status.key.${key.status}`)}
                     </span>
                   </TableCell>
                   <TableCell>
                     {ratio === null ? (
                       <span className="text-[12px] text-fg-secondary">
-                        不限额 · 已用{' '}
+                        {t('keys.quota.unlimited')} · {t('keys.quota.used')}{' '}
                         <span className="font-mono text-fg">
                           {formatQuota(key.quotaUsed)}
                         </span>
@@ -234,7 +262,9 @@ export function KeysPage() {
                   </TableCell>
                   <TableCell>
                     {key.models === null ? (
-                      <span className="text-[12px] text-fg-tertiary">全部模型</span>
+                      <span className="text-[12px] text-fg-tertiary">
+                        {t('keys.models.all')}
+                      </span>
                     ) : (
                       <span className="flex items-center gap-1">
                         {key.models.slice(0, 2).map((m) => (
@@ -251,12 +281,14 @@ export function KeysPage() {
                     )}
                   </TableCell>
                   <TableCell className="text-[12px]">
-                    {key.lastUsedAt ? formatRelative(key.lastUsedAt) : '从未使用'}
+                    {key.lastUsedAt
+                      ? lastUsedLabel(key.lastUsedAt)
+                      : t('keys.lastUsed.never')}
                   </TableCell>
                   <TableCell className="text-right">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon-sm" aria-label="更多操作">
+                        <Button variant="ghost" size="icon-sm" aria-label={t('keys.actions.more')}>
                           <MoreHorizontal className="size-4" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -267,13 +299,15 @@ export function KeysPage() {
                             setRenameValue(key.name)
                           }}
                         >
-                          重命名
+                          {t('keys.actions.rename')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           disabled={key.status === 'expired'}
                           onSelect={() => toggleMutation.mutate(key)}
                         >
-                          {key.status === 'disabled' ? '启用此密钥' : '禁用此密钥'}
+                          {key.status === 'disabled'
+                            ? t('keys.actions.enable')
+                            : t('keys.actions.disable')}
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
@@ -281,7 +315,7 @@ export function KeysPage() {
                           onSelect={() => setDeleteTarget(key)}
                         >
                           <Trash2 />
-                          删除
+                          {t('keys.actions.delete')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -296,8 +330,8 @@ export function KeysPage() {
                   className="py-16 text-center text-[12.5px] text-fg-tertiary"
                 >
                   {tokensQuery.isLoading
-                    ? '正在加载密钥…'
-                    : '还没有 API 密钥，点击右上角创建第一把'}
+                    ? t('keys.empty.loading')
+                    : t('keys.empty.none')}
                 </TableCell>
               </TableRow>
             )}
@@ -314,7 +348,7 @@ export function KeysPage() {
             className="h-7 text-danger"
             onClick={() => void tokensQuery.refetch()}
           >
-            重试
+            {t('actions.retry')}
           </Button>
         </div>
       )}
@@ -332,17 +366,20 @@ export function KeysPage() {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>保存你的 API 密钥</DialogTitle>
+            <DialogTitle>{t('keys.reveal.title')}</DialogTitle>
             <DialogDescription>
-              这是该密钥唯一的明文展示，关闭后将无法再次获取。
+              {t('keys.reveal.description')}
             </DialogDescription>
           </DialogHeader>
 
           <div className="flex items-start gap-2.5 rounded-control border border-accent/30 bg-accent-subtle px-3 py-2.5">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-accent" />
             <p className="text-[12px] leading-relaxed text-fg-secondary">
-              <span className="font-medium text-accent">仅此一次展示。</span>{' '}
-              请立即复制并保存到安全位置，不要提交到代码仓库或公开渠道。
+              <Trans
+                ns="user"
+                i18nKey="keys.reveal.warning"
+                components={{ strong: <span className="font-medium text-accent" /> }}
+              />
             </p>
           </div>
 
@@ -355,12 +392,12 @@ export function KeysPage() {
 
           <div className="mt-3 flex items-center gap-1.5 text-[11px] text-fg-tertiary">
             <ShieldCheck className="size-3.5" />
-            已使用 AES-256-GCM 加密上下游渠道密钥，用户密钥不可逆存储。
+            {t('keys.reveal.encryption')}
           </div>
 
           <DialogFooter>
             <Button variant="primary" onClick={() => setRevealedKey(null)}>
-              我已保存
+              {t('keys.reveal.saved')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -372,17 +409,17 @@ export function KeysPage() {
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>删除密钥？</DialogTitle>
+            <DialogTitle>{t('keys.delete.title')}</DialogTitle>
             <DialogDescription>
-              「{deleteTarget?.name}」将立即失效，使用该密钥的调用会返回 401。此操作不可撤销。
+              {t('keys.delete.description', { name: deleteTarget?.name })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
-              取消
+              {t('actions.cancel')}
             </Button>
             <Button variant="danger-solid" onClick={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}>
-              确认删除
+              {t('keys.delete.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -394,20 +431,20 @@ export function KeysPage() {
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>重命名密钥</DialogTitle>
+            <DialogTitle>{t('keys.rename.title')}</DialogTitle>
             <DialogDescription>
-              只修改展示名称，不影响密钥本身与调用权限。
+              {t('keys.rename.description')}
             </DialogDescription>
           </DialogHeader>
           <Input
             value={renameValue}
             onChange={(event) => setRenameValue(event.target.value)}
-            placeholder="密钥名称"
+            placeholder={t('keys.rename.placeholder')}
             autoFocus
           />
           <DialogFooter>
             <Button variant="secondary" onClick={() => setRenameTarget(null)}>
-              取消
+              {t('actions.cancel')}
             </Button>
             <Button
               variant="primary"
@@ -420,7 +457,7 @@ export function KeysPage() {
                 })
               }
             >
-              保存
+              {t('actions.save')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -440,6 +477,7 @@ function CreateKeyDialog({
   onCreated: (payload: CreateTokenPayload) => Promise<void>
   modelOptions: { id: string; name: string }[]
 }) {
+  const { t } = useTranslation('user')
   const [name, setName] = useState('')
   const [unlimited, setUnlimited] = useState(true)
   const [quotaUSD, setQuotaUSD] = useState('10')
@@ -470,16 +508,16 @@ function CreateKeyDialog({
 
   async function handleSubmit() {
     if (!name.trim()) {
-      setError('请为密钥填写一个名称')
+      setError(t('keys.create.errors.nameRequired'))
       return
     }
     if (!allModels && selectedModels.length === 0) {
-      setError('请至少选择一个可用模型，或允许全部模型')
+      setError(t('keys.create.errors.modelRequired'))
       return
     }
     const amount = Number(quotaUSD)
     if (!unlimited && (!Number.isFinite(amount) || amount <= 0)) {
-      setError('限额密钥必须填写大于 0 的额度')
+      setError(t('keys.create.errors.quotaRequired'))
       return
     }
 
@@ -515,19 +553,19 @@ function CreateKeyDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <DialogTitle>创建 API 密钥</DialogTitle>
+          <DialogTitle>{t('keys.create.title')}</DialogTitle>
           <DialogDescription>
-            为不同环境分配独立密钥，便于限额与用量归因。
+            {t('keys.create.description')}
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
           <div>
-            <Label htmlFor="key-name">名称</Label>
+            <Label htmlFor="key-name">{t('keys.create.name')}</Label>
             <Input
               id="key-name"
               className="mt-1.5"
-              placeholder="例如：生产环境 / 本地开发"
+              placeholder={t('keys.create.namePlaceholder')}
               value={name}
               onChange={(e) => {
                 setName(e.target.value)
@@ -540,9 +578,9 @@ function CreateKeyDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <div className="flex items-center justify-between">
-                <Label>额度上限</Label>
+                <Label>{t('keys.create.quotaLabel')}</Label>
                 <label className="flex items-center gap-1.5 text-[11.5px] text-fg-tertiary">
-                  不限额
+                  {t('keys.create.unlimited')}
                   <Switch
                     checked={unlimited}
                     onCheckedChange={setUnlimited}
@@ -560,23 +598,27 @@ function CreateKeyDialog({
                   step="0.5"
                   className="pl-7 font-mono tabular"
                   value={unlimited ? '' : quotaUSD}
-                  placeholder="不限额"
+                  placeholder={t('keys.create.unlimited')}
                   disabled={unlimited}
                   onChange={(e) => setQuotaUSD(e.target.value)}
                 />
               </div>
             </div>
             <div>
-              <Label>过期时间</Label>
+              <Label>{t('keys.create.expiry')}</Label>
               <Select value={expiry} onValueChange={setExpiry}>
                 <SelectTrigger className="mt-1.5">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="never">永不过期</SelectItem>
-                  <SelectItem value="30">30 天</SelectItem>
-                  <SelectItem value="90">90 天</SelectItem>
-                  <SelectItem value="365">1 年</SelectItem>
+                  <SelectItem value="never">
+                    {t('keys.create.expiryNever')}
+                  </SelectItem>
+                  <SelectItem value="30">{t('keys.create.expiry30')}</SelectItem>
+                  <SelectItem value="90">{t('keys.create.expiry90')}</SelectItem>
+                  <SelectItem value="365">
+                    {t('keys.create.expiry365')}
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -587,13 +629,13 @@ function CreateKeyDialog({
           <div>
             <div className="flex items-center justify-between">
               <div>
-                <Label>模型白名单</Label>
+                <Label>{t('keys.create.modelWhitelist')}</Label>
                 <p className="mt-0.5 text-[11.5px] text-fg-tertiary">
-                  关闭后仅允许勾选的模型通过此密钥调用。
+                  {t('keys.create.modelWhitelistHint')}
                 </p>
               </div>
               <label className="flex items-center gap-1.5 text-[11.5px] text-fg-tertiary">
-                全部模型
+                {t('keys.create.allModels')}
                 <Switch checked={allModels} onCheckedChange={setAllModels} />
               </label>
             </div>
@@ -616,11 +658,11 @@ function CreateKeyDialog({
           </div>
 
           <div>
-            <Label htmlFor="ip-limit">IP 限制（可选）</Label>
+            <Label htmlFor="ip-limit">{t('keys.create.ipLimit')}</Label>
             <Input
               id="ip-limit"
               className="mt-1.5 font-mono text-[12.5px]"
-              placeholder="203.0.113.0/24，留空表示不限来源"
+              placeholder={t('keys.create.ipPlaceholder')}
               value={ipLimit}
               onChange={(e) => setIpLimit(e.target.value)}
             />
@@ -636,7 +678,7 @@ function CreateKeyDialog({
 
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            取消
+            {t('actions.cancel')}
           </Button>
           <Button
             variant="primary"
@@ -644,7 +686,7 @@ function CreateKeyDialog({
             disabled={creating}
           >
             <KeyRound />
-            {creating ? '创建中…' : '创建密钥'}
+            {creating ? t('keys.create.submitting') : t('keys.create.submit')}
           </Button>
         </DialogFooter>
       </DialogContent>

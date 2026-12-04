@@ -1,7 +1,10 @@
+import { useTranslation } from 'react-i18next'
 import type { Health, LogStatus, KeyStatus, UserStatus } from '@/types/api'
+import i18n from '@/i18n'
 import { cn } from '@/lib/utils'
 
 type Tone = 'success' | 'warning' | 'danger' | 'neutral' | 'info'
+type StatusMeta = { tone: Tone; label: string }
 
 const toneClass: Record<Tone, string> = {
   success: 'bg-success',
@@ -11,27 +14,82 @@ const toneClass: Record<Tone, string> = {
   info: 'bg-info',
 }
 
-const healthMap: Record<Health, { tone: Tone; label: string }> = {
-  healthy: { tone: 'success', label: '正常' },
-  degraded: { tone: 'warning', label: '降级' },
-  down: { tone: 'danger', label: '不可用' },
+const healthMap: Record<Health, StatusMeta> = {
+  healthy: {
+    tone: 'success',
+    get label() {
+      return i18n.t('status.healthy')
+    },
+  },
+  degraded: {
+    tone: 'warning',
+    get label() {
+      return i18n.t('status.degraded')
+    },
+  },
+  down: {
+    tone: 'danger',
+    get label() {
+      return i18n.t('status.down')
+    },
+  },
 }
 
-const logMap: Record<LogStatus, { tone: Tone; label: string }> = {
-  success: { tone: 'success', label: '成功' },
-  error: { tone: 'danger', label: '失败' },
-  timeout: { tone: 'warning', label: '超时' },
+const logMap: Record<LogStatus, StatusMeta> = {
+  success: {
+    tone: 'success',
+    get label() {
+      return i18n.t('status.success')
+    },
+  },
+  error: {
+    tone: 'danger',
+    get label() {
+      return i18n.t('status.error')
+    },
+  },
+  timeout: {
+    tone: 'warning',
+    get label() {
+      return i18n.t('status.timeout')
+    },
+  },
 }
 
-const keyMap: Record<KeyStatus, { tone: Tone; label: string }> = {
-  active: { tone: 'success', label: '启用' },
-  disabled: { tone: 'neutral', label: '已禁用' },
-  expired: { tone: 'warning', label: '已过期' },
+const keyMap: Record<KeyStatus, StatusMeta> = {
+  active: {
+    tone: 'success',
+    get label() {
+      return i18n.t('status.enabled')
+    },
+  },
+  disabled: {
+    tone: 'neutral',
+    get label() {
+      return i18n.t('status.disabled')
+    },
+  },
+  expired: {
+    tone: 'warning',
+    get label() {
+      return i18n.t('status.expired')
+    },
+  },
 }
 
-const userStatusMap: Record<UserStatus, { tone: Tone; label: string }> = {
-  active: { tone: 'success', label: '正常' },
-  banned: { tone: 'danger', label: '已封禁' },
+const userStatusMap: Record<UserStatus, StatusMeta> = {
+  active: {
+    tone: 'success',
+    get label() {
+      return i18n.t('status.userActive')
+    },
+  },
+  banned: {
+    tone: 'danger',
+    get label() {
+      return i18n.t('status.banned')
+    },
+  },
 }
 
 export function StatusDot({
@@ -49,21 +107,21 @@ export function StatusDot({
 }
 
 export function HealthDot({ health }: { health: Health }) {
-  const { tone, label } = healthMap[health]
+  const { t } = useTranslation()
   return (
     <span className="inline-flex items-center gap-1.5">
-      <StatusDot tone={tone} />
-      <span className="text-[12.5px] text-fg-secondary">{label}</span>
+      <StatusDot tone={healthMap[health].tone} />
+      <span className="text-[12.5px] text-fg-secondary">{t(`status.${health}`)}</span>
     </span>
   )
 }
 
 export function LogStatusBadge({ status }: { status: LogStatus }) {
-  const { tone, label } = logMap[status]
+  const { t } = useTranslation()
   return (
     <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-secondary">
-      <StatusDot tone={tone} />
-      {label}
+      <StatusDot tone={logMap[status].tone} />
+      {t(`status.${status}`)}
     </span>
   )
 }

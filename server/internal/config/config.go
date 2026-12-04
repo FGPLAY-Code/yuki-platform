@@ -18,11 +18,14 @@ type Config struct {
 	DatabaseURL string `yaml:"database_url"`
 	RedisURL    string `yaml:"redis_url"`
 
-	MasterKey         string   `yaml:"-"`
-	MasterKeyPrevious string   `yaml:"-"`
-	JWTPrivateKey     string   `yaml:"-"`
-	JWTPublicKey      string   `yaml:"-"`
-	CORSOrigins       []string `yaml:"cors_origins"`
+	MasterKey         string `yaml:"-"`
+	MasterKeyPrevious string `yaml:"-"`
+	JWTPrivateKey     string `yaml:"-"`
+	JWTPublicKey      string `yaml:"-"`
+	// JWTPreviousPublicKey 用于密钥轮换：签发始终使用当前私钥，
+	// 校验时按 token 头部 kid 兼容上一把公钥，旧 access token 可平滑过期。
+	JWTPreviousPublicKey string   `yaml:"-"`
+	CORSOrigins          []string `yaml:"cors_origins"`
 
 	AutoMigrate           bool  `yaml:"auto_migrate"`
 	AllowInsecureUpstream bool  `yaml:"allow_insecure_upstream"`
@@ -145,6 +148,7 @@ func applyEnv(c *Config) {
 	str("MASTER_KEY_PREVIOUS", &c.MasterKeyPrevious)
 	str("JWT_PRIVATE_KEY", &c.JWTPrivateKey)
 	str("JWT_PUBLIC_KEY", &c.JWTPublicKey)
+	str("JWT_PREVIOUS_PUBLIC_KEY", &c.JWTPreviousPublicKey)
 
 	if v := os.Getenv("CORS_ORIGINS"); v != "" {
 		parts := strings.Split(v, ",")

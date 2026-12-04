@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Globe,
@@ -51,6 +52,7 @@ function Field({
 }
 
 export function AdminSettingsPage() {
+  const { t } = useTranslation('admin')
   const queryClient = useQueryClient()
   const [registration, setRegistration] = useState(true)
   const [maintenance, setMaintenance] = useState(false)
@@ -101,8 +103,8 @@ export function AdminSettingsPage() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] })
       void queryClient.invalidateQueries({ queryKey: ['settings', 'public'] })
-      toast.success('站点设置已保存', {
-        description: '配置已热更新，无需重启服务',
+      toast.success(t('settings.toast.saved'), {
+        description: t('settings.toast.savedDesc'),
       })
     },
     onError: (error) => toast.error(errorMessage(error)),
@@ -113,9 +115,9 @@ export function AdminSettingsPage() {
   return (
     <>
       <PageHeader
-        eyebrow="管理 · 站点"
-        title="站点设置"
-        description="控制注册、赠送额度、限流与站点公告。所有变更即时生效并写入审计日志。"
+        eyebrow={t('settings.eyebrow')}
+        title={t('settings.title')}
+        description={t('settings.description')}
         actions={
           <Button
             variant="primary"
@@ -123,7 +125,7 @@ export function AdminSettingsPage() {
             onClick={() => saveMutation.mutate()}
           >
             <Save />
-            {saveMutation.isPending ? '保存中…' : '保存设置'}
+            {saveMutation.isPending ? t('settings.saving') : t('settings.save')}
           </Button>
         }
       />
@@ -132,19 +134,22 @@ export function AdminSettingsPage() {
         <Card className="p-6">
           <SectionTitle
             icon={Ticket}
-            title="注册与额度"
-            description="新用户进入平台的默认策略"
+            title={t('settings.sections.register')}
+            description={t('settings.sections.registerDesc')}
           />
           <div className="mt-5 space-y-4">
             <ToggleRow
-              title="开放注册"
-              description="关闭后仅管理员可创建账号"
+              title={t('settings.registerEnabled')}
+              description={t('settings.registerEnabledDesc')}
               checked={registration}
               onChange={setRegistration}
             />
             <Separator />
             <div>
-              <Field label="注册赠送额度" hint="新用户注册时一次性发放">
+              <Field
+                label={t('settings.giftQuota')}
+                hint={t('settings.giftQuotaHint')}
+              >
                 <div className="relative">
                   <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[13px] text-fg-tertiary">
                     $
@@ -163,25 +168,34 @@ export function AdminSettingsPage() {
         <Card className="p-6">
           <SectionTitle
             icon={Gauge}
-            title="限流参数"
-            description="保护上游与平台稳定性的默认阈值"
+            title={t('settings.sections.rateLimit')}
+            description={t('settings.sections.rateLimitDesc')}
           />
           <div className="mt-5 grid grid-cols-2 gap-4">
-            <Field label="单用户限流" hint="例如 60/min">
+            <Field
+              label={t('settings.rateLimitUser')}
+              hint={t('settings.rateLimitUserHint')}
+            >
               <Input
                 className="font-mono tabular"
                 value={rateLimitUser}
                 onChange={(e) => setRateLimitUser(e.target.value)}
               />
             </Field>
-            <Field label="单 IP 限流" hint="例如 20/min">
+            <Field
+              label={t('settings.rateLimitIP')}
+              hint={t('settings.rateLimitIPHint')}
+            >
               <Input
                 className="font-mono tabular"
                 value={rateLimitIP}
                 onChange={(e) => setRateLimitIP(e.target.value)}
               />
             </Field>
-            <Field label="上游重试次数" hint="5xx / 429 时切换渠道">
+            <Field
+              label={t('settings.retryTimes')}
+              hint={t('settings.retryTimesHint')}
+            >
               <Input
                 className="font-mono tabular"
                 value={retryTimes}
@@ -192,8 +206,9 @@ export function AdminSettingsPage() {
           <div className="mt-4 flex items-start gap-2 rounded-control border border-info/15 bg-info/[0.05] px-3 py-2">
             <ShieldCheck className="mt-0.5 size-3.5 shrink-0 text-info" />
             <p className="text-[11px] leading-relaxed text-fg-tertiary">
-              超限请求返回 429 并携带 <code className="font-mono">Retry-After</code>{' '}
-              头；渠道维度的限流在渠道编辑中单独配置。
+              {t('settings.rateLimitNotePrefix')}{' '}
+              <code className="font-mono">Retry-After</code>{' '}
+              {t('settings.rateLimitNoteSuffix')}
             </p>
           </div>
         </Card>
@@ -201,11 +216,11 @@ export function AdminSettingsPage() {
         <Card className="p-6 lg:col-span-2">
           <SectionTitle
             icon={Globe}
-            title="站点信息"
-            description="用户可见的品牌与公告"
+            title={t('settings.sections.site')}
+            description={t('settings.sections.siteDesc')}
           />
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Field label="站点名称">
+            <Field label={t('settings.siteName')}>
               <Input
                 value={siteName}
                 onChange={(e) => setSiteName(e.target.value)}
@@ -213,9 +228,9 @@ export function AdminSettingsPage() {
             </Field>
             <div className="hidden sm:block" />
             <Field
-              label="站点公告"
+              label={t('settings.announcement')}
               className="sm:col-span-2"
-              hint="支持纯文本，留空则不展示公告条"
+              hint={t('settings.announcementHint')}
             >
               <Textarea
                 value={announcement}
@@ -230,21 +245,21 @@ export function AdminSettingsPage() {
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 text-[13px] text-fg">
-                维护模式
+                {t('settings.maintenance')}
                 {maintenance && (
                   <span className="flex items-center gap-1 text-[11.5px] text-warning">
                     <TriangleAlert className="size-3.5" />
-                    已开启
+                    {t('settings.maintenanceActive')}
                   </span>
                 )}
               </div>
               <p className="mt-0.5 text-[11.5px] text-fg-tertiary">
-                开启后非管理员的 /v1 模型请求返回 503，用于应急维护。
+                {t('settings.maintenanceDesc')}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-[11.5px] text-fg-tertiary">
-                {maintenance ? '用户不可访问' : '正常运行'}
+                {maintenance ? t('settings.usersBlocked') : t('settings.normal')}
               </span>
               <Switch checked={maintenance} onCheckedChange={setMaintenance} />
             </div>
@@ -254,25 +269,28 @@ export function AdminSettingsPage() {
         <Card className="p-6 lg:col-span-2">
           <SectionTitle
             icon={ShieldAlert}
-            title="安全与合规"
-            description="访问控制与日志保留策略"
+            title={t('settings.sections.security')}
+            description={t('settings.sections.securityDesc')}
           />
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <Field label="审计日志保留" hint="M2 起按此策略归档（当前保留全部）">
+            <Field
+              label={t('settings.retention')}
+              hint={t('settings.retentionHint')}
+            >
               <Select value={retention} onValueChange={setRetention}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="90">90 天</SelectItem>
-                  <SelectItem value="180">180 天</SelectItem>
-                  <SelectItem value="365">365 天</SelectItem>
+                  <SelectItem value="90">{t('settings.retention90')}</SelectItem>
+                  <SelectItem value="180">{t('settings.retention180')}</SelectItem>
+                  <SelectItem value="365">{t('settings.retention365')}</SelectItem>
                 </SelectContent>
               </Select>
             </Field>
             <div className="flex items-end pb-1">
               <p className="text-[11.5px] leading-relaxed text-fg-tertiary">
-                注册邮箱域名白名单、两步验证等策略在 M2 提供。
+                {t('settings.securityNote')}
               </p>
             </div>
           </div>
@@ -281,7 +299,7 @@ export function AdminSettingsPage() {
 
       <div className="mt-4 flex items-center justify-between rounded-card border border-border/70 bg-bg-card/40 px-4 py-3">
         <span className="text-[11.5px] text-fg-tertiary">
-          配置写入 PostgreSQL settings 表，保存后下一个请求立即生效
+          {t('settings.footerNote')}
         </span>
         <Button
           variant="primary"
@@ -290,7 +308,7 @@ export function AdminSettingsPage() {
           onClick={() => saveMutation.mutate()}
         >
           <Save className="size-3.5" />
-          {saveMutation.isPending ? '保存中…' : '保存设置'}
+          {saveMutation.isPending ? t('settings.saving') : t('settings.save')}
         </Button>
       </div>
     </>

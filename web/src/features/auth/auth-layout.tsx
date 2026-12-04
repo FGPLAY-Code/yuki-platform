@@ -1,25 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { Boxes, Gauge, ShieldCheck } from 'lucide-react'
 import { Logo } from '@/components/shared/logo'
-
-const features = [
-  {
-    icon: ShieldCheck,
-    title: '密钥只属于你',
-    description: '上游渠道密钥 AES-256-GCM 加密，用户密钥仅存 SHA-256 摘要。',
-  },
-  {
-    icon: Gauge,
-    title: '额度精确到每次请求',
-    description: '预扣 → 结算 → 退款，按 token 实时计费，余额响应头即时回写。',
-  },
-  {
-    icon: Boxes,
-    title: '一个端点，全部模型',
-    description: 'OpenAI、Azure、Claude、Gemini 与自定义上游统一协议接入。',
-  },
-]
 
 export function AuthLayout({
   children,
@@ -32,6 +15,25 @@ export function AuthLayout({
   highlight: string
   description: string
 }) {
+  const { t } = useTranslation()
+  const features = [
+    {
+      icon: ShieldCheck,
+      title: t('authLayout.featureTitle1'),
+      description: t('authLayout.featureDesc1'),
+    },
+    {
+      icon: Gauge,
+      title: t('authLayout.featureTitle2'),
+      description: t('authLayout.featureDesc2'),
+    },
+    {
+      icon: Boxes,
+      title: t('authLayout.featureTitle3'),
+      description: t('authLayout.featureDesc3'),
+    },
+  ]
+
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border/60 bg-gradient-to-br from-bg-layer via-bg-base to-bg-layer/70 p-12 lg:flex">
@@ -77,11 +79,13 @@ export function AuthLayout({
         </div>
 
         <div className="relative z-10 flex items-center gap-6 text-[11.5px] text-fg-tertiary">
-          <span className="font-mono">40+ 模型</span>
+          <span className="font-mono">
+            {t('authLayout.statModels', { count: 40 })}
+          </span>
           <span className="h-3 w-px bg-border" />
-          <span className="font-mono">99.9% 可用性</span>
+          <span className="font-mono">{t('authLayout.statUptime')}</span>
           <span className="h-3 w-px bg-border" />
-          <span className="font-mono">P95 &lt; 900ms</span>
+          <span className="font-mono">{t('authLayout.statLatency')}</span>
         </div>
       </aside>
 
@@ -91,12 +95,12 @@ export function AuthLayout({
         </div>
         <div className="w-full max-w-[360px]">{children}</div>
         <p className="mt-10 text-[11px] text-fg-tertiary">
-          继续即表示同意{' '}
+          {t('authLayout.termsPrefix')}{' '}
           <Link to="/register" className="text-fg-secondary underline-offset-2 hover:underline">
-            服务条款
+            {t('authLayout.termsLink')}
           </Link>{' '}
-          与{' '}
-          <span className="text-fg-secondary">隐私政策</span>
+          {t('authLayout.termsAnd')}{' '}
+          <span className="text-fg-secondary">{t('authLayout.privacy')}</span>
         </p>
       </main>
     </div>

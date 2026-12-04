@@ -132,9 +132,42 @@ YUKI_DOMAIN=api.example.com docker compose -f deploy/docker-compose.yml --profil
 
 Compose 会覆盖 `DATABASE_URL` / `REDIS_URL` 指向容器内服务；数据库密码可用 `POSTGRES_PASSWORD`、`REDIS_PASSWORD` 覆盖。
 
+默认启动 `db + redis + app + web` 四个服务，**只暴露 `web` 的 8080**（可用 `WEB_PORT` 改端口）：nginx 托管前端静态资源，并把 `/api`、`/v1` 同域反代到 `app:8080`，因此 refresh cookie 与 SSE 流式转发都在单源下工作。`app` 不再映射宿主端口，需要直连时用 `docker compose exec app ...`。
+
+## 密钥轮换
+
+以下操作都在 `server/` 目录、`.env` 已加载的前提下执行，且准备好离线备份。
+
+**JWT 签名密钥（平滑轮换，用户无感）**
+
+```bash
+./yuki-server genkeys            # 生成新的 JWT_PRIVATE_KEY / JWT_PUBLIC_KEY，同时输出 JWT_KID
+# 1) 导出当前值：PREV_PUB=$(...)
+# 2) .env 里写入新 JWT_PRIVATE_KEY / JWT_PUBLIC_KEY，并把旧公钥填到 JWT_PREVIOUS_PUBLIC_KEY
+# 3) 重启服务。签发始终用新私钥，校验按 token 头部 kid 兼容旧公钥。
+# 4) 等待 RefreshTokenTTL（7 天）后删除 JWT_PREVIOUS_PUBLIC_KEY。
+```
+
+未带 `kid` 的历史 token 仍按当前公钥校验；未知 `kid` 一律拒绝。
+
+**渠道主密钥（需要重加密存量数据）**
+
+```bash
+# 1) 生成并备份新 MASTER_KEY
+# 2) .env: MASTER_KEY=<新>  MASTER_KEY_PREVIOUS=<旧>
+# 3) 先演练，确认 failed=0
+./yuki-server reencrypt --dry-run
+# 4) 执行迁移（可重复；已是当前版本的密文会跳过）
+./yuki-server reencrypt
+# 5) 重启服务后保持双密钥运行；确认所有渠道测试通过后，移除 MASTER_KEY_PREVIOUS
+```
+
+`reencrypt` 只迁移 `channels.api_key_enc`，单行解密失败会继续处理其它渠道并返回非零退出码；失败行不会被改写。
+
 ## 运维与安全要点
 
-- **MASTER_KEY 必须离线备份**：丢失意味着所有渠道密钥不可恢复；轮换时填 `MASTER_KEY_PREVIOUS`（v1 只读、新密文写 v2）。
+- **MASTER_KEY 必须离线备份**：丢失意味着所有渠道密钥不可恢复；轮换时填 `MASTER_KEY_PREVIOUS`，再用 `yuki-server reencrypt` 把存量密文迁移到新版本（v2）。
+- **JWT 密钥支持 kid 轮换**：签发写入 `kid`，校验兼容 `JWT_PREVIOUS_PUBLIC_KEY` 对应的旧公钥；详见下文「密钥轮换」。
 - 生产强制 `https://` 上游；仅本地 `ALLOW_INSECURE_UPSTREAM=true` + localhost 允许 http。
 - 上游错误、URL、Key 不返回给下游；响应 `model` 字段会改写回下游模型名。
 - 额度事实源在 PostgreSQL（条件 UPDATE + 行锁）；Redis 只用于预检、hold、限流与会话。

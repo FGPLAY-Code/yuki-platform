@@ -5,6 +5,7 @@ import {
   Outlet,
   useLocation,
 } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '@/stores/auth'
 import { AuthLoading } from '@/components/shared/auth-loading'
 import { AppShell } from '@/components/layout/app-shell'
@@ -68,6 +69,7 @@ function RequireAuth() {
 }
 
 function RequireAdmin() {
+  const { t } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const status = useAuthStore((s) => s.status)
   if (status === 'loading') return <AuthLoading />
@@ -78,7 +80,7 @@ function RequireAdmin() {
     <Suspense
       fallback={
         <div className="flex h-64 items-center justify-center text-[12.5px] text-fg-tertiary">
-          正在加载管理模块…
+          {t('loading.adminModule')}
         </div>
       }
     >

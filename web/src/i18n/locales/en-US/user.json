@@ -1,0 +1,448 @@
+{
+  "actions": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "retry": "Retry"
+  },
+  "status": {
+    "log": {
+      "success": "Success",
+      "error": "Failed",
+      "timeout": "Timeout"
+    },
+    "key": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "expired": "Expired"
+    },
+    "health": {
+      "healthy": "Operational",
+      "degraded": "Degraded",
+      "down": "Unavailable"
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "loading": "Loading live data…",
+    "error": "Unable to load data",
+    "description": "{{date}} · Your model traffic looks healthy.",
+    "actions": {
+      "redeem": "Redeem credit",
+      "createKey": "Create key"
+    },
+    "stats": {
+      "balance": {
+        "label": "Remaining credit",
+        "used": "Used",
+        "hintYear": "At today's spend, this lasts over a year",
+        "hintDays_one": "At today's spend, about {{count}} day remaining",
+        "hintDays_other": "At today's spend, about {{count}} days remaining",
+        "hintNoSpend": "No spend today"
+      },
+      "todaySpend": {
+        "label": "Spend today",
+        "requests": "{{count}} requests",
+        "vsYesterday": "vs. yesterday"
+      },
+      "monthRequests": {
+        "label": "Requests this month",
+        "hint": "{{successRate}}% success · {{latency}}ms avg latency"
+      }
+    },
+    "trend": {
+      "title": "Spend trend",
+      "description": "Aggregated by UTC calendar day, in USD",
+      "days": "{{count}} days",
+      "spend": "Spend"
+    },
+    "modelShare": {
+      "title": "Spend by model",
+      "description": "Month to date",
+      "badge": "MTD",
+      "empty": "No spend recorded this month",
+      "total": "Total spend",
+      "other": "Other"
+    },
+    "recent": {
+      "title": "Recent requests",
+      "description": "Live request stream — click a row for details",
+      "viewAll": "View all",
+      "empty": "No requests yet. Create a key and make your first call."
+    },
+    "table": {
+      "time": "Time",
+      "model": "Model",
+      "tokens": "Tokens (input / output)",
+      "spend": "Spend",
+      "status": "Status",
+      "latency": "Latency"
+    }
+  },
+  "keys": {
+    "title": "API keys",
+    "description": "Create and manage keys for calling the Yuki API. The plaintext is shown only once at creation.",
+    "createAction": "Create API key",
+    "security": {
+      "title": "Key security",
+      "body": "The server stores only a SHA-256 digest of each key. The plaintext is shown <strong>only once</strong> after creation — copy it immediately into your secret manager."
+    },
+    "table": {
+      "name": "Name",
+      "key": "Key",
+      "status": "Status",
+      "quota": "Quota usage",
+      "models": "Model scope",
+      "lastUsed": "Last used",
+      "actions": "Actions"
+    },
+    "copyPrefix": "Copy key prefix",
+    "quota": {
+      "unlimited": "Unlimited",
+      "used": "used"
+    },
+    "models": {
+      "all": "All models"
+    },
+    "lastUsed": {
+      "never": "Never used",
+      "justNow": "Just now",
+      "minutes_one": "{{count}} minute ago",
+      "minutes_other": "{{count}} minutes ago",
+      "hours_one": "{{count}} hour ago",
+      "hours_other": "{{count}} hours ago",
+      "days_one": "{{count}} day ago",
+      "days_other": "{{count}} days ago"
+    },
+    "actions": {
+      "more": "More actions",
+      "rename": "Rename",
+      "enable": "Enable this key",
+      "disable": "Disable this key",
+      "delete": "Delete"
+    },
+    "empty": {
+      "loading": "Loading keys…",
+      "none": "No API keys yet. Create your first one from the top right."
+    },
+    "reveal": {
+      "title": "Save your API key",
+      "description": "This is the only time the plaintext for this key will be shown. You cannot retrieve it after closing.",
+      "warning": "<strong>Shown only once.</strong> Copy and store it somewhere safe — never commit it to a repository or share it publicly.",
+      "encryption": "Upstream channel keys are encrypted with AES-256-GCM; user keys are stored irreversibly.",
+      "saved": "I've saved it"
+    },
+    "delete": {
+      "title": "Delete key?",
+      "description": "\"{{name}}\" will stop working immediately. Requests using this key will return 401. This cannot be undone.",
+      "confirm": "Delete key"
+    },
+    "rename": {
+      "title": "Rename key",
+      "description": "Changes the display name only; the key and its permissions are unaffected.",
+      "placeholder": "Key name"
+    },
+    "toast": {
+      "created": "API key created",
+      "renamed": "Key name updated",
+      "deleted": "\"{{name}}\" deleted",
+      "enabled": "\"{{name}}\" enabled",
+      "disabled": "\"{{name}}\" disabled"
+    },
+    "create": {
+      "title": "Create API key",
+      "description": "Assign a separate key to each environment to track quotas and usage.",
+      "name": "Name",
+      "namePlaceholder": "e.g. Production / Local development",
+      "quotaLabel": "Quota limit",
+      "unlimited": "Unlimited",
+      "expiry": "Expiration",
+      "expiryNever": "Never expires",
+      "expiry30": "30 days",
+      "expiry90": "90 days",
+      "expiry365": "1 year",
+      "modelWhitelist": "Model allowlist",
+      "modelWhitelistHint": "When off, only the selected models can be called with this key.",
+      "allModels": "All models",
+      "ipLimit": "IP restriction (optional)",
+      "ipPlaceholder": "203.0.113.0/24 — leave blank to allow any source",
+      "submitting": "Creating…",
+      "submit": "Create key",
+      "errors": {
+        "nameRequired": "Please enter a name for the key",
+        "modelRequired": "Select at least one model or allow all models",
+        "quotaRequired": "Limited keys require a quota greater than 0"
+      }
+    }
+  },
+  "logs": {
+    "title": "Usage logs",
+    "description": "Every call records tokens, quota and channel. Click any row for full request details.",
+    "export": "Export CSV",
+    "filters": {
+      "searchPlaceholder": "Search request_id",
+      "allModels": "All models",
+      "allStatus": "All statuses",
+      "reset": "Reset",
+      "total_one": "{{count}} record",
+      "total_other": "{{count}} records"
+    },
+    "table": {
+      "time": "Time",
+      "requestId": "Request ID",
+      "model": "Model",
+      "tokens": "Tokens",
+      "spend": "Spend",
+      "channel": "Channel",
+      "status": "Status",
+      "latency": "Latency"
+    },
+    "copyRequestId": "Copy request ID",
+    "empty": {
+      "loading": "Loading requests…",
+      "none": "No matching requests"
+    },
+    "pagination": {
+      "zero": "0 results",
+      "prev": "Previous page",
+      "next": "Next page"
+    },
+    "csv": {
+      "time": "Time",
+      "requestId": "Request ID",
+      "model": "Model",
+      "tokensInput": "Input tokens",
+      "tokensOutput": "Output tokens",
+      "spendUsd": "Spend (USD)",
+      "channel": "Channel",
+      "key": "Key",
+      "status": "Status",
+      "latencyMs": "Latency (ms)"
+    },
+    "detail": {
+      "title": "Request details",
+      "spend": "Spend",
+      "latency": "Latency",
+      "totalTokens": "Total tokens",
+      "callInfo": "Call info",
+      "time": "Time",
+      "model": "Model",
+      "channel": "Channel",
+      "key": "Key",
+      "ip": "Source IP",
+      "tokensValue": "{{input}} input · {{output}} output",
+      "requestResponse": "Request / response",
+      "redacted": "Redacted"
+    }
+  },
+  "pricing": {
+    "title": "Model catalog",
+    "description": "All upstream models are priced uniformly per 1M tokens in USD. The multiplier determines the final quota charge.",
+    "loading": "Loading model pricing…",
+    "error": "Unable to load model pricing",
+    "badge": "Pricing synced live by the platform",
+    "searchPlaceholder": "Search models or providers",
+    "modelCount_one": "{{count}} model",
+    "modelCount_other": "{{count}} models",
+    "categories": {
+      "all": "All",
+      "chat": "Chat",
+      "vision": "Vision",
+      "embedding": "Embedding"
+    },
+    "empty": {
+      "title": "No matching models",
+      "description": "Try another keyword or switch to a different category.",
+      "clear": "Clear filters"
+    },
+    "rules": {
+      "title": "Billing rules",
+      "description": "Quota charge = tokens × official price × model multiplier. Charges are reserved per request and settled on actual usage; failures are fully refunded.",
+      "utcCutoff": "UTC daily cutoff"
+    },
+    "channelsAvailable_one": "{{count}} channel available",
+    "channelsAvailable_other": "{{count}} channels available",
+    "inputPrice": "Input · 1M tokens",
+    "outputPrice": "Output · 1M tokens",
+    "context": "Context {{value}}",
+    "ratio": "Multiplier ×{{value}}",
+    "use": "Use",
+    "descriptions": {
+      "gpt-4o": "Flagship multimodal model with balanced reasoning and vision.",
+      "gpt-4o-mini": "Lightweight and cost-effective for high-volume text workloads.",
+      "o4-mini": "Reasoning-optimized model for chain-of-thought and code generation.",
+      "claude-sonnet-4": "A top choice for long-context writing and complex refactors.",
+      "claude-opus-4": "Deepest reasoning for the hardest tasks.",
+      "gemini-2.5-pro": "Million-token context for very long documents and video understanding.",
+      "gemini-2.5-flash": "Very low latency multimodal model, ideal for streaming chat.",
+      "deepseek-v3": "Cost-effective open model for Chinese and coding workloads.",
+      "text-embedding-3-large": "3072-dimension vectors for retrieval and clustering."
+    }
+  },
+  "billing": {
+    "title": "Billing & redemption",
+    "description": "Top up your account with a redemption code. Credit arrives instantly and is traceable in the history below.",
+    "redeem": {
+      "title": "Redeem a code",
+      "description": "Enter a redemption code issued by an administrator; the face value is credited directly to your balance.",
+      "submitting": "Redeeming…",
+      "submit": "Redeem now",
+      "success": "Redemption successful",
+      "successDescription": "{{amount}} credited. Current balance: {{balance}}",
+      "inlineSuccess": "Redeemed successfully. <amount>{{amount}}</amount> credited. Current balance: <balance>{{balance}}</balance>",
+      "invalid": "Invalid redemption code format. Please check and try again.",
+      "hint": "Redemption codes are generated in batches by administrators under Management · Redemptions; plaintext is shown only once."
+    },
+    "steps": {
+      "enter": {
+        "title": "Enter the code",
+        "desc": "Case-insensitive; spaces are ignored"
+      },
+      "instant": {
+        "title": "Instant credit",
+        "desc": "Added to your balance and recorded"
+      },
+      "traceable": {
+        "title": "Fully traceable",
+        "desc": "Every change has a visible record"
+      }
+    },
+    "balance": {
+      "title": "Current balance",
+      "used": "Total used",
+      "group": "Account group",
+      "unit": "Billing unit"
+    },
+    "payment": {
+      "title": "Online payment",
+      "description": "Stripe / Yipay checkout and invoicing will ship in the M3 milestone.",
+      "soon": "Coming soon"
+    },
+    "records": {
+      "title": "Top-up history",
+      "description": "Last 50 credit entries",
+      "export": "Export CSV",
+      "loading": "Loading top-up history…",
+      "empty": "No top-ups yet"
+    },
+    "table": {
+      "time": "Time",
+      "type": "Type",
+      "amount": "Amount",
+      "note": "Note"
+    },
+    "csv": {
+      "time": "Time",
+      "type": "Type",
+      "amount": "Amount (USD)",
+      "note": "Note"
+    },
+    "type": {
+      "register": "Sign-up bonus",
+      "redeem": "Redemption code",
+      "admin": "Admin grant",
+      "system": "System credit"
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your account profile, security options and interface preferences.",
+    "tabs": {
+      "profile": "Profile",
+      "security": "Security",
+      "preferences": "Preferences"
+    },
+    "profile": {
+      "joined": "Joined {{date}} · <group>{{group}}</group> group",
+      "changeAvatar": "Change avatar",
+      "avatarSoon": "Avatar upload will be available once object storage is integrated",
+      "username": "Username",
+      "email": "Email",
+      "emailHint": "Takes effect immediately and can be used to sign in",
+      "userId": "User ID",
+      "group": "Account group",
+      "groupHint": "Your group affects channel routing and price multipliers",
+      "groupNote": "Standard multiplier · All models available",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Profile saved"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Keep your new password safe. Other devices will need to sign in again after refreshing their session.",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "hint": "At least 8 characters; use upper and lower case plus numbers",
+      "update": "Update password",
+      "updating": "Updating…",
+      "saved": "Password updated",
+      "errors": {
+        "currentRequired": "Enter your current password",
+        "tooShort": "New password must be at least 8 characters; use upper and lower case plus numbers",
+        "mismatch": "The new passwords do not match"
+      }
+    },
+    "security": {
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "description": "Add a second verification step to sign-in with a TOTP app. The secret and recovery codes are shown once when enabled."
+      },
+      "session": {
+        "title": "Current session",
+        "description": "Signing out clears local sign-in state and revokes the current refresh token",
+        "logout": "Sign out"
+      },
+      "danger": {
+        "title": "Danger zone",
+        "description": "Deleting your account removes your keys, logs and balance irreversibly. Administrators must transfer their role first.",
+        "delete": "Delete account",
+        "toast": "Account deletion requires email confirmation and will be available in M2"
+      }
+    },
+    "preferences": {
+      "interface": {
+        "title": "Interface",
+        "description": "Preferences are stored in this browser and apply per device."
+      },
+      "language": {
+        "title": "Language",
+        "description": "Choose the console language; the preference is stored on this device",
+        "zh": "简体中文",
+        "en": "English (US)"
+      },
+      "timezone": {
+        "title": "Time zone",
+        "description": "Log times are shown in the selected time zone; storage remains UTC",
+        "utc8": "UTC+8 · Beijing",
+        "utcMinus5": "UTC−5 · New York"
+      },
+      "theme": {
+        "title": "Theme",
+        "description": "The light theme is implemented via token overrides and ships in M2",
+        "dark": "Dark (default)",
+        "light": "Light · M2"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "lowBalance": {
+          "title": "Low balance alert",
+          "description": "Send an email when the balance falls below $1.00"
+        },
+        "channelStatus": {
+          "title": "Channel status alerts",
+          "description": "Notify when an upstream channel degrades or goes down (M2: WebSocket push)"
+        }
+      },
+      "shortcuts": {
+        "before": "Press",
+        "after": "to open the command palette and jump between pages or search model prices."
+      }
+    },
+    "logout": {
+      "title": "Sign out?",
+      "description": "The current session's refresh token will be revoked. You will need to sign in again to use the console.",
+      "confirm": "Sign out",
+      "success": "Signed out"
+    }
+  }
+}

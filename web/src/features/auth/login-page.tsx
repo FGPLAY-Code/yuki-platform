@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -13,19 +14,27 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const loginSchema = z.object({
-  account: z.string().min(1, '请输入账号或邮箱'),
-  password: z.string().min(1, '请输入密码'),
-})
-
-type LoginValues = z.infer<typeof loginSchema>
+type LoginValues = {
+  account: string
+  password: string
+}
 
 export function LoginPage() {
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const status = useAuthStore((s) => s.status)
   const login = useAuthStore((s) => s.login)
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
+
+  const loginSchema = useMemo(
+    () =>
+      z.object({
+        account: z.string().min(1, t('auth.accountRequired')),
+        password: z.string().min(1, t('auth.passwordRequired')),
+      }),
+    [t, i18n.language],
+  )
 
   const {
     register,
@@ -44,9 +53,11 @@ export function LoginPage() {
   async function onSubmit(values: LoginValues) {
     try {
       const loggedIn = await login(values.account, values.password)
-      toast.success(`欢迎回来，${loggedIn.username}`, {
+      toast.success(t('auth.welcomeToast', { name: loggedIn.username }), {
         description:
-          loggedIn.role === 'admin' ? '已进入管理员视图' : '已进入用户控制台',
+          loggedIn.role === 'admin'
+            ? t('auth.welcomeToastAdmin')
+            : t('auth.welcomeToastUser'),
       })
       navigate('/dashboard', { replace: true })
     } catch (error) {
@@ -56,28 +67,28 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      headline="一个平台，"
-      highlight="接入所有模型。"
-      description="统一密钥、统一额度、统一日志。把 OpenAI、Claude、Gemini 的接入成本压缩成一行 base URL。"
+      headline={t('auth.heroLoginHeadline')}
+      highlight={t('auth.heroLoginHighlight')}
+      description={t('auth.heroLoginDescription')}
     >
       <div className="mb-7">
         <h2 className="text-[24px] font-semibold tracking-[-0.01em] text-fg">
-          欢迎回来
+          {t('auth.welcomeBack')}
         </h2>
         <p className="mt-1.5 text-[13px] text-fg-secondary">
-          登录后继续管理你的密钥与额度。
+          {t('auth.loginSubtitle')}
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div>
-          <Label htmlFor="account">账号或邮箱</Label>
+          <Label htmlFor="account">{t('auth.accountOrEmail')}</Label>
           <div className="relative mt-1.5">
             <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
             <Input
               id="account"
               autoComplete="username"
-              placeholder="root 或 you@example.com"
+              placeholder={t('auth.accountPlaceholder')}
               className="pl-9"
               aria-invalid={!!errors.account}
               {...register('account')}
@@ -92,13 +103,13 @@ export function LoginPage() {
 
         <div>
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">密码</Label>
+            <Label htmlFor="password">{t('auth.password')}</Label>
             <button
               type="button"
-              onClick={() => toast('密码重置将在 M2 邮件服务接入后开放')}
+              onClick={() => toast(t('auth.forgotPasswordToast'))}
               className="text-[11.5px] text-fg-tertiary transition-colors hover:text-fg-secondary"
             >
-              忘记密码？
+              {t('auth.forgotPassword')}
             </button>
           </div>
           <div className="relative mt-1.5">
@@ -116,7 +127,9 @@ export function LoginPage() {
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-fg-tertiary transition-colors hover:text-fg-secondary"
-              aria-label={showPassword ? '隐藏密码' : '显示密码'}
+              aria-label={
+                showPassword ? t('auth.hidePassword') : t('auth.showPassword')
+              }
             >
               {showPassword ? (
                 <EyeOff className="size-3.5" />
@@ -139,24 +152,24 @@ export function LoginPage() {
           className="mt-1 w-full"
           disabled={isSubmitting}
         >
-          {isSubmitting ? '登录中…' : '登录'}
+          {isSubmitting ? t('auth.signingIn') : t('auth.login')}
           {!isSubmitting && <ArrowRight className="size-4" />}
         </Button>
       </form>
 
       <div className="mt-5 text-center text-[12.5px] text-fg-tertiary">
-        还没有账号？{' '}
+        {t('auth.noAccount')}{' '}
         <Link
           to="/register"
           className="font-medium text-primary underline-offset-2 hover:underline"
         >
-          创建账号
+          {t('auth.registerTitle')}
         </Link>
       </div>
 
       <div className="mt-8 rounded-card border border-border/70 bg-white/[0.02] px-3.5 py-2.5 text-center text-[11px] leading-relaxed text-fg-tertiary">
-        管理员账号由部署时的 <span className="font-mono">INIT_ROOT_*</span>{' '}
-        环境变量创建
+        {t('auth.adminHintPrefix')} <span className="font-mono">INIT_ROOT_*</span>{' '}
+        {t('auth.adminHintSuffix')}
       </div>
     </AuthLayout>
   )

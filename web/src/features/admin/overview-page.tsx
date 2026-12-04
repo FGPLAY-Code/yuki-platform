@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Activity,
@@ -41,6 +42,7 @@ import {
 } from '@/lib/format'
 
 export function AdminOverviewPage() {
+  const { t } = useTranslation('admin')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
 
@@ -61,16 +63,16 @@ export function AdminOverviewPage() {
 
   function refresh() {
     void queryClient.invalidateQueries({ queryKey: ['admin'] })
-    toast.success('数据已刷新')
+    toast.success(t('overview.refreshed'))
   }
 
   if (statsQuery.isLoading || channelsQuery.isLoading) {
     return (
       <>
         <PageHeader
-          eyebrow="管理 · 平台"
-          title="平台总览"
-          description="正在加载平台指标…"
+          eyebrow={t('overview.eyebrow')}
+          title={t('overview.title')}
+          description={t('overview.loading')}
         />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {[0, 1, 2, 3].map((index) => (
@@ -85,16 +87,16 @@ export function AdminOverviewPage() {
     return (
       <>
         <PageHeader
-          eyebrow="管理 · 平台"
-          title="平台总览"
-          description="无法加载平台指标"
+          eyebrow={t('overview.eyebrow')}
+          title={t('overview.title')}
+          description={t('overview.loadError')}
         />
         <Card className="flex flex-col items-center gap-3 px-6 py-16 text-center">
           <p className="text-[13px] text-fg-secondary">
             {errorMessage(statsQuery.error)}
           </p>
           <Button size="sm" variant="secondary" onClick={refresh}>
-            重试
+            {t('overview.retry')}
           </Button>
         </Card>
       </>
@@ -110,48 +112,54 @@ export function AdminOverviewPage() {
   return (
     <>
       <PageHeader
-        eyebrow="管理 · 平台"
-        title="平台总览"
-        description="全平台消费、请求、用户与渠道健康的实时快照。"
+        eyebrow={t('overview.eyebrow')}
+        title={t('overview.title')}
+        description={t('overview.description')}
         actions={
           <Button variant="secondary" onClick={refresh}>
             <RefreshCw />
-            刷新
+            {t('overview.refresh')}
           </Button>
         }
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="今日消费"
+          label={t('overview.stats.todaySpend')}
           value={formatQuota(stats.todaySpend)}
-          hint="已结算 · 对账正常"
+          hint={t('overview.stats.todaySpendHint')}
           icon={CircleDollarSign}
         />
         <StatCard
-          label="今日请求"
+          label={t('overview.stats.todayRequests')}
           value={formatNumber(stats.todayRequests)}
-          hint={`活跃用户 ${formatNumber(stats.activeUsers)} 人`}
+          hint={t('overview.stats.activeUsersHint', {
+            count: formatNumber(stats.activeUsers),
+          })}
           icon={Activity}
         />
         <StatCard
-          label="活跃用户"
+          label={t('overview.stats.activeUsers')}
           value={formatNumber(stats.activeUsers)}
-          hint="7 日内有请求的用户"
+          hint={t('overview.stats.activeUsersDetail')}
           icon={Users}
         />
         <StatCard
-          label="渠道可用"
+          label={t('overview.stats.channels')}
           value={`${stats.healthyChannels} / ${stats.channels}`}
           hint={
             unhealthy > 0
-              ? `${unhealthy} 个渠道异常，已自动摘除`
-              : '全部渠道运行正常'
+              ? t('overview.stats.channelsUnhealthyHint', { count: unhealthy })
+              : t('overview.stats.channelsHealthyHint')
           }
           icon={Network}
           trend={
             unhealthy > 0
-              ? { value: `${unhealthy} 个异常`, positive: false, label: '需处理' }
+              ? {
+                  value: t('overview.stats.channelsAbnormal', { count: unhealthy }),
+                  positive: false,
+                  label: t('overview.stats.channelsNeedsAction'),
+                }
               : undefined
           }
         />
@@ -160,12 +168,12 @@ export function AdminOverviewPage() {
       <div className="mt-4 grid gap-4 xl:grid-cols-3">
         <SectionCard
           className="xl:col-span-2"
-          title="平台请求趋势"
-          description="近 30 天 · 全渠道聚合"
+          title={t('overview.trend.title')}
+          description={t('overview.trend.description')}
           action={
             <span className="flex items-center gap-1.5 text-[11px] text-fg-tertiary">
               <span className="size-1.5 rounded-full bg-info" />
-              请求量
+              {t('overview.trend.series')}
             </span>
           }
         >
@@ -207,7 +215,7 @@ export function AdminOverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="requests"
-                  name="请求量"
+                  name={t('overview.trend.series')}
                   stroke={palette.info}
                   strokeWidth={2}
                   fill="url(#requests-fill)"
@@ -225,8 +233,8 @@ export function AdminOverviewPage() {
         </SectionCard>
 
         <SectionCard
-          title="渠道健康墙"
-          description="探活与真实请求综合判定"
+          title={t('overview.health.title')}
+          description={t('overview.health.description')}
           action={
             <Button
               variant="ghost"
@@ -234,14 +242,14 @@ export function AdminOverviewPage() {
               className="h-7 px-2 text-[11.5px]"
               onClick={() => navigate('/admin/channels')}
             >
-              管理
+              {t('overview.health.manage')}
               <ArrowUpRight className="size-3" />
             </Button>
           }
         >
           {channels.length === 0 ? (
             <div className="py-14 text-center text-[12px] text-fg-tertiary">
-              还没有配置渠道
+              {t('overview.health.empty')}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
@@ -264,7 +272,7 @@ export function AdminOverviewPage() {
                       </span>
                     </div>
                     <div className="mt-1.5 flex items-center justify-between font-mono text-[10.5px] tabular text-fg-tertiary">
-                      <span>{health.label}</span>
+                      <span>{t(`overview.health.status.${channel.health}`)}</span>
                       <span>
                         {channel.latencyMs ? `${channel.latencyMs}ms` : '—'}
                       </span>
@@ -281,19 +289,23 @@ export function AdminOverviewPage() {
         <Card className="overflow-hidden xl:col-span-2">
           <div className="flex items-center justify-between px-5 pb-2 pt-5">
             <div>
-              <h3 className="text-[15px] font-semibold text-fg">异常告警</h3>
+              <h3 className="text-[15px] font-semibold text-fg">
+                {t('overview.alerts.title')}
+              </h3>
               <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-                来自渠道探活与额度监控
+                {t('overview.alerts.description')}
               </p>
             </div>
             <Badge variant="warning" size="sm">
-              {alerts.filter((alert) => alert.level !== 'info').length} 条待处理
+              {t('overview.alerts.pending', {
+                count: alerts.filter((alert) => alert.level !== 'info').length,
+              })}
             </Badge>
           </div>
           <div className="divide-subtle px-2 pb-2">
             {alerts.length === 0 && (
               <div className="px-4 py-12 text-center text-[12px] text-fg-tertiary">
-                暂无异常告警
+                {t('overview.alerts.empty')}
               </div>
             )}
             {alerts.map((alert, index) => (
@@ -330,8 +342,8 @@ export function AdminOverviewPage() {
         </Card>
 
         <SectionCard
-          title="最近注册"
-          description="新用户与注册来源"
+          title={t('overview.recent.title')}
+          description={t('overview.recent.description')}
           action={
             <Button
               variant="ghost"
@@ -339,7 +351,7 @@ export function AdminOverviewPage() {
               className="h-7 px-2 text-[11.5px]"
               onClick={() => navigate('/admin/users')}
             >
-              全部
+              {t('overview.recent.all')}
               <ArrowUpRight className="size-3" />
             </Button>
           }
@@ -347,7 +359,7 @@ export function AdminOverviewPage() {
           <div className="space-y-3">
             {recentUsers.length === 0 && (
               <div className="py-8 text-center text-[12px] text-fg-tertiary">
-                暂无注册用户
+                {t('overview.recent.empty')}
               </div>
             )}
             {recentUsers.map((user) => (

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation, Trans } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle2,
@@ -28,20 +29,23 @@ import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import type { BackendLog } from '@/types/backend'
 
-function rechargeType(content: string) {
-  if (content.includes('注册')) return '注册赠送'
-  if (content.includes('兑换码')) return '兑换码'
-  if (content.includes('管理员')) return '管理员发放'
-  return '系统入账'
+type RechargeType = 'register' | 'redeem' | 'admin' | 'system'
+
+function rechargeType(content: string): RechargeType {
+  if (content.includes('注册')) return 'register'
+  if (content.includes('兑换码')) return 'redeem'
+  if (content.includes('管理员')) return 'admin'
+  return 'system'
 }
 
-function typeVariant(type: string) {
-  if (type === '兑换码') return 'primary' as const
-  if (type === '管理员发放') return 'info' as const
+function typeVariant(type: RechargeType) {
+  if (type === 'redeem') return 'primary' as const
+  if (type === 'admin') return 'info' as const
   return 'success' as const
 }
 
 export function BillingPage() {
+  const { t, i18n } = useTranslation('user')
   const queryClient = useQueryClient()
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
@@ -70,8 +74,11 @@ export function BillingPage() {
       void queryClient.invalidateQueries({ queryKey: ['self'] })
       void queryClient.invalidateQueries({ queryKey: ['logs', 'recharge'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      toast.success('兑换成功', {
-        description: `已充值 ${formatQuota(result.quota)}，当前余额 ${formatQuota(result.balance)}`,
+      toast.success(t('billing.redeem.success'), {
+        description: t('billing.redeem.successDescription', {
+          amount: formatQuota(result.quota),
+          balance: formatQuota(result.balance),
+        }),
       })
     },
     onError: (mutationError) => {
@@ -86,7 +93,7 @@ export function BillingPage() {
     setError('')
     setSuccess(null)
     if (!/^[A-Z0-9-]{12,}$/.test(normalized)) {
-      setError('兑换码格式不正确，请检查后重试')
+      setError(t('billing.redeem.invalid'))
       return
     }
     redeemMutation.mutate(normalized)
@@ -94,10 +101,15 @@ export function BillingPage() {
 
   function exportRecharge() {
     downloadCSV('yuki-recharge.csv', [
-      ['时间', '类型', '金额USD', '说明'],
+      [
+        t('billing.csv.time'),
+        t('billing.csv.type'),
+        t('billing.csv.amount'),
+        t('billing.csv.note'),
+      ],
       ...topups.map((row) => [
         row.createdAt,
-        rechargeType(row.content),
+        t(`billing.type.${rechargeType(row.content)}`),
         (row.quota / 500_000).toFixed(2),
         row.content,
       ]),
@@ -107,15 +119,15 @@ export function BillingPage() {
   return (
     <>
       <PageHeader
-        title="充值兑换"
-        description="使用兑换码为账户充值。兑换即时到账，可在下方流水中追溯。"
+        title={t('billing.title')}
+        description={t('billing.description')}
       />
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <SectionCard
           className="lg:col-span-2"
-          title="兑换码充值"
-          description="输入管理员发放的兑换码，面额直接充入账户余额。"
+          title={t('billing.redeem.title')}
+          description={t('billing.redeem.description')}
           contentClassName="p-5 pt-4"
         >
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -143,7 +155,9 @@ export function BillingPage() {
               disabled={!code.trim() || redeemMutation.isPending}
               className="h-11 px-6"
             >
-              {redeemMutation.isPending ? '兑换中…' : '立即兑换'}
+              {redeemMutation.isPending
+                ? t('billing.redeem.submitting')
+                : t('billing.redeem.submit')}
             </Button>
           </div>
 
@@ -153,12 +167,18 @@ export function BillingPage() {
             <div className="mt-3 flex items-center gap-2.5 rounded-control border border-success/25 bg-success-subtle px-3 py-2.5">
               <CheckCircle2 className="size-4 shrink-0 text-success" />
               <p className="text-[12.5px] text-fg-secondary">
-                兑换成功，已到账{' '}
-                <span className="font-mono text-success">
-                  +{formatQuota(success)}
-                </span>
-                。当前余额{' '}
-                <span className="font-mono text-fg">{formatQuota(balance)}</span>
+                <Trans
+                  ns="user"
+                  i18nKey="billing.redeem.inlineSuccess"
+                  values={{
+                    amount: `+${formatQuota(success)}`,
+                    balance: formatQuota(balance),
+                  }}
+                  components={{
+                    amount: <span className="font-mono text-success" />,
+                    balance: <span className="font-mono text-fg" />,
+                  }}
+                />
               </p>
             </div>
           )}
@@ -166,25 +186,37 @@ export function BillingPage() {
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-control border border-dashed border-border bg-bg-input/40 px-3 py-2.5">
             <Ticket className="size-3.5 text-fg-tertiary" />
             <span className="text-[11.5px] text-fg-tertiary">
-              兑换码由管理员在「管理 · 兑换码」中批量生成，明文仅展示一次。
+              {t('billing.redeem.hint')}
             </span>
           </div>
 
           <div className="mt-6 grid gap-3 border-t border-border/60 pt-5 sm:grid-cols-3">
             {[
-              { step: '01', title: '输入兑换码', desc: '不区分大小写，空格自动忽略' },
-              { step: '02', title: '即时到账', desc: '写入账户余额并生成流水' },
-              { step: '03', title: '流水可查', desc: '每一次变动都有据可依' },
+              {
+                step: '01',
+                titleKey: 'billing.steps.enter.title',
+                descKey: 'billing.steps.enter.desc',
+              },
+              {
+                step: '02',
+                titleKey: 'billing.steps.instant.title',
+                descKey: 'billing.steps.instant.desc',
+              },
+              {
+                step: '03',
+                titleKey: 'billing.steps.traceable.title',
+                descKey: 'billing.steps.traceable.desc',
+              },
             ].map((item) => (
               <div key={item.step}>
                 <div className="font-mono text-[10.5px] text-fg-tertiary">
                   {item.step}
                 </div>
                 <div className="mt-1 text-[12.5px] font-medium text-fg">
-                  {item.title}
+                  {t(item.titleKey)}
                 </div>
                 <div className="mt-0.5 text-[11.5px] leading-relaxed text-fg-tertiary">
-                  {item.desc}
+                  {t(item.descKey)}
                 </div>
               </div>
             ))}
@@ -195,7 +227,7 @@ export function BillingPage() {
           <Card className="p-5">
             <div className="flex items-center justify-between">
               <span className="text-[12.5px] font-medium text-fg-secondary">
-                当前余额
+                {t('billing.balance.title')}
               </span>
               <Wallet className="size-4 text-fg-tertiary" />
             </div>
@@ -204,19 +236,25 @@ export function BillingPage() {
             </div>
             <div className="mt-4 space-y-2 border-t border-border/60 pt-3 text-[12px]">
               <div className="flex items-center justify-between">
-                <span className="text-fg-tertiary">累计已用</span>
+                <span className="text-fg-tertiary">
+                  {t('billing.balance.used')}
+                </span>
                 <span className="font-mono tabular text-fg-secondary">
                   {formatQuota(usedQuota)}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-fg-tertiary">账号分组</span>
+                <span className="text-fg-tertiary">
+                  {t('billing.balance.group')}
+                </span>
                 <span className="font-mono uppercase tabular text-fg-secondary">
                   {selfQuery.data?.group ?? 'default'}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-fg-tertiary">计费单位</span>
+                <span className="text-fg-tertiary">
+                  {t('billing.balance.unit')}
+                </span>
                 <span className="font-mono text-[11px] tabular text-fg-tertiary">
                   1 USD = 500K quota
                 </span>
@@ -233,9 +271,11 @@ export function BillingPage() {
                 M3
               </Badge>
             </div>
-            <div className="mt-3 text-[13px] font-medium text-fg">在线支付</div>
+            <div className="mt-3 text-[13px] font-medium text-fg">
+              {t('billing.payment.title')}
+            </div>
             <p className="mt-1 text-[11.5px] leading-relaxed text-fg-tertiary">
-              Stripe / 易支付收银台与发票信息将在 M3 迭代上线。
+              {t('billing.payment.description')}
             </p>
             <Button
               variant="secondary"
@@ -243,7 +283,7 @@ export function BillingPage() {
               disabled
               className="mt-3 w-full"
             >
-              即将开放
+              {t('billing.payment.soon')}
             </Button>
           </Card>
         </div>
@@ -254,10 +294,10 @@ export function BillingPage() {
           <div>
             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-fg">
               <Gift className="size-4 text-fg-tertiary" />
-              充值记录
+              {t('billing.records.title')}
             </h3>
             <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-              最近 50 条额度入账流水
+              {t('billing.records.description')}
             </p>
           </div>
           <Button
@@ -266,16 +306,16 @@ export function BillingPage() {
             disabled={topups.length === 0}
             onClick={exportRecharge}
           >
-            导出 CSV
+            {t('billing.records.export')}
           </Button>
         </div>
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>时间</TableHead>
-              <TableHead>类型</TableHead>
-              <TableHead>金额</TableHead>
-              <TableHead>说明</TableHead>
+              <TableHead>{t('billing.table.time')}</TableHead>
+              <TableHead>{t('billing.table.type')}</TableHead>
+              <TableHead>{t('billing.table.amount')}</TableHead>
+              <TableHead>{t('billing.table.note')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -286,10 +326,10 @@ export function BillingPage() {
                   className="py-14 text-center text-[12.5px] text-fg-tertiary"
                 >
                   {rechargeQuery.isLoading
-                    ? '正在加载充值记录…'
+                    ? t('billing.records.loading')
                     : rechargeQuery.isError
                       ? errorMessage(rechargeQuery.error)
-                      : '暂无充值记录'}
+                      : t('billing.records.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -298,7 +338,7 @@ export function BillingPage() {
               return (
                 <TableRow key={row.id}>
                   <TableCell className="font-mono text-[11.5px] tabular text-fg-tertiary">
-                    {new Intl.DateTimeFormat('zh-CN', {
+                    {new Intl.DateTimeFormat(i18n.language, {
                       year: 'numeric',
                       month: '2-digit',
                       day: '2-digit',
@@ -309,7 +349,7 @@ export function BillingPage() {
                   </TableCell>
                   <TableCell>
                     <Badge variant={typeVariant(type)} size="sm">
-                      {type}
+                      {t(`billing.type.${type}`)}
                     </Badge>
                   </TableCell>
                   <TableCell className={cn('font-mono text-[12.5px] tabular text-success')}>

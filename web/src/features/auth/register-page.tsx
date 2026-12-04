@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -14,30 +15,40 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-const registerSchema = z
-  .object({
-    username: z
-      .string()
-      .min(2, '用户名至少 2 个字符')
-      .max(64, '用户名最多 64 个字符')
-      .regex(/^[\p{L}\p{N}_-]+$/u, '仅支持字母、数字、下划线、短横线或中文'),
-    email: z.email('请输入有效的邮箱地址'),
-    password: z.string().min(8, '密码至少 8 位'),
-    confirm: z.string(),
-  })
-  .refine((values) => values.password === values.confirm, {
-    path: ['confirm'],
-    message: '两次输入的密码不一致',
-  })
-
-type RegisterValues = z.infer<typeof registerSchema>
+type RegisterValues = {
+  username: string
+  email: string
+  password: string
+  confirm: string
+}
 
 export function RegisterPage() {
+  const { t, i18n } = useTranslation()
   const user = useAuthStore((s) => s.user)
   const status = useAuthStore((s) => s.status)
   const registerUser = useAuthStore((s) => s.register)
   const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
+
+  const registerSchema = useMemo(
+    () =>
+      z
+        .object({
+          username: z
+            .string()
+            .min(2, t('auth.usernameMin', { count: 2 }))
+            .max(64, t('auth.usernameMax', { count: 64 }))
+            .regex(/^[\p{L}\p{N}_-]+$/u, t('auth.usernamePattern')),
+          email: z.email(t('auth.emailInvalid')),
+          password: z.string().min(8, t('auth.passwordMin', { count: 8 })),
+          confirm: z.string(),
+        })
+        .refine((values) => values.password === values.confirm, {
+          path: ['confirm'],
+          message: t('auth.passwordMismatch'),
+        }),
+    [t, i18n.language],
+  )
 
   const {
     register,
@@ -60,8 +71,11 @@ export function RegisterPage() {
         email: values.email,
         password: values.password,
       })
-      toast.success('账号已创建', {
-        description: `欢迎加入，${created.username}。已到账 ${formatQuota(created.quota)} 体验额度。`,
+      toast.success(t('auth.registerToastTitle'), {
+        description: t('auth.registerToastDescription', {
+          name: created.username,
+          quota: formatQuota(created.quota),
+        }),
       })
       navigate('/dashboard', { replace: true })
     } catch (error) {
@@ -71,22 +85,22 @@ export function RegisterPage() {
 
   return (
     <AuthLayout
-      headline="从第一行请求，"
-      highlight="开始你的构建。"
-      description="创建账号即可获得体验额度。所有密钥、用量与账单集中在一个控制台，随时导出、随时撤销。"
+      headline={t('auth.heroRegisterHeadline')}
+      highlight={t('auth.heroRegisterHighlight')}
+      description={t('auth.heroRegisterDescription')}
     >
       <div className="mb-7">
         <h2 className="text-[24px] font-semibold tracking-[-0.01em] text-fg">
-          创建账号
+          {t('auth.registerTitle')}
         </h2>
         <p className="mt-1.5 text-[13px] text-fg-secondary">
-          几分钟内接入全部主流模型。
+          {t('auth.registerSubtitle')}
         </p>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div>
-          <Label htmlFor="username">用户名</Label>
+          <Label htmlFor="username">{t('auth.username')}</Label>
           <div className="relative mt-1.5">
             <UserRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
             <Input
@@ -106,7 +120,7 @@ export function RegisterPage() {
         </div>
 
         <div>
-          <Label htmlFor="register-email">邮箱</Label>
+          <Label htmlFor="register-email">{t('auth.email')}</Label>
           <div className="relative mt-1.5">
             <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
             <Input
@@ -128,14 +142,14 @@ export function RegisterPage() {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <Label htmlFor="register-password">密码</Label>
+            <Label htmlFor="register-password">{t('auth.password')}</Label>
             <div className="relative mt-1.5">
               <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
               <Input
                 id="register-password"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="≥ 8 位"
+                placeholder={t('auth.passwordMinPlaceholder')}
                 className="pl-9 pr-8"
                 aria-invalid={!!errors.password}
                 {...register('password')}
@@ -144,7 +158,9 @@ export function RegisterPage() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[4px] p-1 text-fg-tertiary hover:text-fg-secondary"
-                aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                aria-label={
+                  showPassword ? t('auth.hidePassword') : t('auth.showPassword')
+                }
               >
                 {showPassword ? (
                   <EyeOff className="size-3.5" />
@@ -160,14 +176,14 @@ export function RegisterPage() {
             )}
           </div>
           <div>
-            <Label htmlFor="register-confirm">确认密码</Label>
+            <Label htmlFor="register-confirm">{t('auth.confirmPassword')}</Label>
             <div className="relative mt-1.5">
               <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-fg-tertiary" />
               <Input
                 id="register-confirm"
                 type={showPassword ? 'text' : 'password'}
                 autoComplete="new-password"
-                placeholder="再次输入"
+                placeholder={t('auth.confirmPlaceholder')}
                 className="pl-9"
                 aria-invalid={!!errors.confirm}
                 {...register('confirm')}
@@ -188,23 +204,23 @@ export function RegisterPage() {
           className="mt-1 w-full"
           disabled={isSubmitting}
         >
-          {isSubmitting ? '创建中…' : '创建账号'}
+          {isSubmitting ? t('auth.creating') : t('auth.registerTitle')}
           {!isSubmitting && <ArrowRight className="size-4" />}
         </Button>
       </form>
 
       <div className="mt-5 text-center text-[12.5px] text-fg-tertiary">
-        已有账号？{' '}
+        {t('auth.hasAccount')}{' '}
         <Link
           to="/login"
           className="font-medium text-primary underline-offset-2 hover:underline"
         >
-          直接登录
+          {t('auth.loginNow')}
         </Link>
       </div>
 
       <div className="mt-8 rounded-card border border-border/70 bg-white/[0.02] px-3.5 py-2.5 text-center text-[11px] leading-relaxed text-fg-tertiary">
-        注册即赠送体验额度，金额由站点设置中的「注册赠送额度」控制
+        {t('auth.registerHint')}
       </div>
     </AuthLayout>
   )

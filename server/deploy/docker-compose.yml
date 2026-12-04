@@ -47,8 +47,8 @@ services:
       SERVER_PORT: "8080"
       DATABASE_URL: postgres://yuki:${POSTGRES_PASSWORD:-yuki-dev-pass}@db:5432/yuki?sslmode=disable
       REDIS_URL: redis://:${REDIS_PASSWORD:-yuki-dev-pass}@redis:6379/0
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
     depends_on:
       db:
         condition: service_healthy
@@ -60,6 +60,24 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # 控制台静态站点 + /api、/v1 同域反代；对外只需暴露这一个入口。
+  web:
+    build:
+      context: ../../web
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   caddy:
     image: caddy:2-alpine
@@ -75,7 +93,7 @@ services:
       - caddydata:/data
       - caddyconfig:/config
     depends_on:
-      app:
+      web:
         condition: service_healthy
 
 volumes:

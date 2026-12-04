@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
@@ -26,7 +27,7 @@ import { PageHeader } from '@/components/shared/page-header'
 import { StatCard } from '@/components/shared/stat-card'
 import { SectionCard } from '@/components/shared/section-card'
 import { ChartTooltip } from '@/components/shared/chart-tooltip'
-import { LogStatusBadge } from '@/components/shared/status-dot'
+import { logMap, StatusDot } from '@/components/shared/status-dot'
 import { ModelBadge } from '@/components/shared/model-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -64,6 +65,7 @@ const shareColors = [
 ]
 
 export function DashboardPage() {
+  const { t, i18n } = useTranslation('user')
   const navigate = useNavigate()
   const [range, setRange] = useState<7 | 30>(30)
 
@@ -82,7 +84,7 @@ export function DashboardPage() {
     staleTime: 120_000,
   })
 
-  const today = new Intl.DateTimeFormat('zh-CN', {
+  const today = new Intl.DateTimeFormat(i18n.language, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -90,7 +92,7 @@ export function DashboardPage() {
   }).format(new Date())
 
   if (dashboardQuery.isLoading) {
-    return <PageLoading title="仪表盘" />
+    return <PageLoading title={t('dashboard.title')} />
   }
   if (dashboardQuery.isError || !dashboardQuery.data) {
     return (
@@ -126,17 +128,17 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader
-        title="仪表盘"
-        description={`${today} · 你的模型调用一切正常。`}
+        title={t('dashboard.title')}
+        description={t('dashboard.description', { date: today })}
         actions={
           <>
             <Button variant="secondary" onClick={() => navigate('/billing')}>
               <Wallet />
-              兑换额度
+              {t('dashboard.actions.redeem')}
             </Button>
             <Button variant="primary" onClick={() => navigate('/keys?new=1')}>
               <KeyRound />
-              创建密钥
+              {t('dashboard.actions.createKey')}
             </Button>
           </>
         }
@@ -153,20 +155,22 @@ export function DashboardPage() {
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard
-          label="剩余额度"
+          label={t('dashboard.stats.balance.label')}
           value={formatQuota(data.balance)}
           hint={
             estimatedDays
               ? estimatedDays > 365
-                ? '按今日消费估算，可用超过 1 年'
-                : `按今日消费估算，可用约 ${estimatedDays} 天`
-              : '今日暂无消费'
+                ? t('dashboard.stats.balance.hintYear')
+                : t('dashboard.stats.balance.hintDays', { count: estimatedDays })
+              : t('dashboard.stats.balance.hintNoSpend')
           }
           icon={CircleDollarSign}
           accent
           footer={
             <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3">
-              <span className="text-[11.5px] text-fg-tertiary">已用</span>
+              <span className="text-[11.5px] text-fg-tertiary">
+                {t('dashboard.stats.balance.used')}
+              </span>
               <span className="font-mono text-[12px] tabular text-fg-secondary">
                 {formatQuota(usedQuota)}
               </span>
@@ -174,7 +178,7 @@ export function DashboardPage() {
           }
         />
         <StatCard
-          label="今日消费"
+          label={t('dashboard.stats.todaySpend.label')}
           value={formatQuota(data.todaySpend)}
           spark={spendSpark}
           trend={
@@ -183,17 +187,22 @@ export function DashboardPage() {
               : {
                   value: `${Math.abs(spendDelta).toFixed(1)}%`,
                   positive: spendDelta >= 0,
-                  label: '较昨日',
+                  label: t('dashboard.stats.todaySpend.vsYesterday'),
                 }
           }
-          hint={`${formatNumber(data.todayRequests)} 次请求`}
+          hint={t('dashboard.stats.todaySpend.requests', {
+            count: formatNumber(data.todayRequests),
+          })}
           icon={Zap}
         />
         <StatCard
-          label="本月请求"
+          label={t('dashboard.stats.monthRequests.label')}
           value={formatNumber(data.monthRequests)}
           spark={requestSpark}
-          hint={`成功率 ${data.successRate.toFixed(1)}% · 平均延迟 ${data.avgLatencyMs}ms`}
+          hint={t('dashboard.stats.monthRequests.hint', {
+            successRate: data.successRate.toFixed(1),
+            latency: data.avgLatencyMs,
+          })}
           icon={Activity}
         />
       </div>
@@ -201,8 +210,8 @@ export function DashboardPage() {
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <SectionCard
           className="lg:col-span-2"
-          title="消费趋势"
-          description="按 UTC 自然日聚合，单位 USD"
+          title={t('dashboard.trend.title')}
+          description={t('dashboard.trend.description')}
           action={
             <div className="flex items-center rounded-control border border-border bg-bg-input p-0.5">
               {([7, 30] as const).map((r) => (
@@ -217,7 +226,7 @@ export function DashboardPage() {
                       : 'text-fg-tertiary hover:text-fg-secondary',
                   )}
                 >
-                  {r} 天
+                  {t('dashboard.trend.days', { count: r })}
                 </button>
               ))}
             </div>
@@ -272,7 +281,7 @@ export function DashboardPage() {
                 <Area
                   type="monotone"
                   dataKey="spend"
-                  name="消费"
+                  name={t('dashboard.trend.spend')}
                   stroke={palette.primary}
                   strokeWidth={2}
                   fill="url(#spend-fill)"
@@ -290,17 +299,17 @@ export function DashboardPage() {
         </SectionCard>
 
         <SectionCard
-          title="模型消费占比"
-          description="本月累计"
+          title={t('dashboard.modelShare.title')}
+          description={t('dashboard.modelShare.description')}
           action={
             <span className="rounded-tag border border-white/[0.06] bg-white/[0.04] px-1.5 py-0.5 text-[10.5px] text-fg-tertiary">
-              本月
+              {t('dashboard.modelShare.badge')}
             </span>
           }
         >
           {modelShare.length === 0 ? (
             <div className="py-16 text-center text-[12.5px] text-fg-tertiary">
-              本月还没有消费记录
+              {t('dashboard.modelShare.empty')}
             </div>
           ) : (
             <>
@@ -329,7 +338,9 @@ export function DashboardPage() {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[10.5px] text-fg-tertiary">总消费</span>
+                  <span className="text-[10.5px] text-fg-tertiary">
+                    {t('dashboard.modelShare.total')}
+                  </span>
                   <span className="font-mono text-[20px] tabular text-fg">
                     {formatUSD(totalModelSpend)}
                   </span>
@@ -344,7 +355,9 @@ export function DashboardPage() {
                       style={{ background: item.color }}
                     />
                     <span className="min-w-0 flex-1 truncate text-[12px] text-fg-secondary">
-                      {item.name}
+                      {item.name === '其他'
+                        ? t('dashboard.modelShare.other')
+                        : item.name}
                     </span>
                     <span className="font-mono text-[11px] tabular text-fg-tertiary">
                       {totalModelSpend > 0
@@ -366,25 +379,29 @@ export function DashboardPage() {
       <Card className="mt-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>
-            <h3 className="text-[15px] font-semibold text-fg">最近请求</h3>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('dashboard.recent.title')}
+            </h3>
             <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-              实时写入的调用流水，点击行查看详情
+              {t('dashboard.recent.description')}
             </p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => navigate('/logs')}>
-            查看全部
+            {t('dashboard.recent.viewAll')}
             <ArrowUpRight className="size-3.5" />
           </Button>
         </div>
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>时间</TableHead>
-              <TableHead>模型</TableHead>
-              <TableHead>Tokens（输入 / 输出）</TableHead>
-              <TableHead>消费</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead className="text-right">延迟</TableHead>
+              <TableHead>{t('dashboard.table.time')}</TableHead>
+              <TableHead>{t('dashboard.table.model')}</TableHead>
+              <TableHead>{t('dashboard.table.tokens')}</TableHead>
+              <TableHead>{t('dashboard.table.spend')}</TableHead>
+              <TableHead>{t('dashboard.table.status')}</TableHead>
+              <TableHead className="text-right">
+                {t('dashboard.table.latency')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -394,7 +411,7 @@ export function DashboardPage() {
                   colSpan={6}
                   className="py-14 text-center text-[12.5px] text-fg-tertiary"
                 >
-                  还没有请求记录，创建密钥后调用一次试试
+                  {t('dashboard.recent.empty')}
                 </TableCell>
               </TableRow>
             )}
@@ -405,7 +422,7 @@ export function DashboardPage() {
                 onClick={() => navigate('/logs')}
               >
                 <TableCell className="font-mono text-[12px] tabular text-fg-tertiary">
-                  {new Intl.DateTimeFormat('zh-CN', {
+                  {new Intl.DateTimeFormat(i18n.language, {
                     month: '2-digit',
                     day: '2-digit',
                     hour: '2-digit',
@@ -425,7 +442,10 @@ export function DashboardPage() {
                   {formatQuota(log.quota)}
                 </TableCell>
                 <TableCell>
-                  <LogStatusBadge status={log.status} />
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px]">
+                    <StatusDot tone={logMap[log.status].tone} />
+                    {t(`status.log.${log.status}`)}
+                  </span>
                 </TableCell>
                 <TableCell className="text-right font-mono text-[12px] tabular">
                   {log.latencyMs}ms
@@ -440,9 +460,10 @@ export function DashboardPage() {
 }
 
 function PageLoading({ title }: { title: string }) {
+  const { t } = useTranslation('user')
   return (
     <div>
-      <PageHeader title={title} description="正在加载实时数据…" />
+      <PageHeader title={title} description={t('dashboard.loading')} />
       <div className="grid gap-4 md:grid-cols-3">
         {[0, 1, 2].map((index) => (
           <Card key={index} className="h-[148px] animate-pulse bg-bg-card/60" />
@@ -460,13 +481,17 @@ function PageError({
   message: string
   onRetry: () => void
 }) {
+  const { t } = useTranslation('user')
   return (
     <div>
-      <PageHeader title="仪表盘" description="无法加载数据" />
+      <PageHeader
+        title={t('dashboard.title')}
+        description={t('dashboard.error')}
+      />
       <Card className="flex flex-col items-center gap-3 px-6 py-16 text-center">
         <p className="text-[13px] text-fg-secondary">{message}</p>
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          重试
+          {t('actions.retry')}
         </Button>
       </Card>
     </div>

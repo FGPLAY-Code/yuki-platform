@@ -326,6 +326,8 @@ func (s *Service) signToken(user *model.User, tokenType string, ttl time.Duratio
 		},
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodEdDSA, claims)
+	// kid 让公钥轮换可平滑进行：旧 token 仍能按 kid 找到对应公钥。
+	token.Header["kid"] = s.jwtKid
 	signed, err := token.SignedString(s.jwtPrivate)
 	if err != nil {
 		return "", "", err
@@ -343,7 +345,16 @@ func (s *Service) parseToken(raw, expectedType string) (*Claims, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodEd25519); !ok {
 			return nil, fmt.Errorf("unexpected signing method %v", t.Header["alg"])
 		}
-		return s.jwtPublic, nil
+		kid, _ := t.Header["kid"].(string)
+		switch {
+		case kid == "" || kid == s.jwtKid:
+			// 空 kid 兼容启用轮换前签发的 token。
+			return s.jwtPublic, nil
+		case s.jwtPreviousPub != nil && kid == s.jwtPreviousKid:
+			return s.jwtPreviousPub, nil
+		default:
+			return nil, fmt.Errorf("unknown jwt kid %q", kid)
+		}
 	},
 		jwt.WithValidMethods([]string{"EdDSA"}),
 		jwt.WithIssuer(jwtIssuer),

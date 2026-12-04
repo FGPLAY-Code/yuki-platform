@@ -24,8 +24,9 @@ web/       React 19 · Vite · Tailwind v4 · shadcn 定制 Fluent 主题
 - OpenAI 兼容 relay：流式/非流式、模型映射、失败换道重试
 - 预扣/结算/回冲 + Redis hold 崩溃恢复 + 消费流水
 - 兑换码批量生成/兑换/作废、管理端用户/额度/渠道/计价/日志/统计/设置/审计
-- 前端 14 个页面全部接真实 API（无 mock），管理区懒加载
-- Dockerfile（distroless）+ Compose + Caddy + SQL 迁移
+- 前端 14 个页面全部接真实 API（无 mock），管理区懒加载，中英双语（zh-CN / en-US）
+- Dockerfile（后端 distroless + 前端 nginx 同域反代）+ Compose + Caddy + SQL 迁移
+- 密钥轮换：JWT kid 双公钥过渡、`reencrypt` 批量迁移渠道密文
 
 ## 快速开始
 
@@ -56,6 +57,16 @@ GitHub Actions 会在 `main` 的 push / PR 上运行：
 
 - Backend：`gofmt` 检查、`go vet`、`go test`、`go build`
 - Frontend：`npm ci`、`tsc --noEmit` + `vite build`
+- Docker：构建后端与前端镜像，验证部署链路可用
+
+一键部署（需要 Docker）：
+
+```bash
+cd server
+cp .env.example .env && go run ./cmd/server genkeys   # 把输出填进 .env
+docker compose -f deploy/docker-compose.yml up -d --build
+# 打开 http://localhost:8080
+```
 
 端到端冒烟（需要运行中的 PostgreSQL/Redis + mock 上游）：
 

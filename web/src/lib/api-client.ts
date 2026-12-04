@@ -1,4 +1,5 @@
 import ky, { HTTPError, type Options } from 'ky'
+import i18n from '@/i18n'
 
 /** 统一错误信封：{ error: { message, code } } */
 export class ApiError extends Error {
@@ -135,15 +136,19 @@ async function toApiError(error: unknown): Promise<Error> {
       body = null
     }
     return new ApiError(
-      body?.error?.message ?? '请求失败，请稍后重试',
+      body?.error?.message ?? i18n.t('errors.requestFailed'),
       body?.error?.code ?? 'UNKNOWN',
       error.response.status,
     )
   }
-  if (error instanceof Error) return new Error(error.message || '网络请求失败')
-  return new Error('网络请求失败')
+  if (error instanceof Error) {
+    return new Error(error.message || i18n.t('errors.network'))
+  }
+  return new Error(i18n.t('errors.network'))
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : '请求失败，请稍后重试'
+  return error instanceof Error
+    ? error.message
+    : i18n.t('errors.requestFailed')
 }

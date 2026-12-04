@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import {
   ArrowLeft,
   ArrowRight,
@@ -22,7 +23,7 @@ import {
 import { PageHeader } from '@/components/shared/page-header'
 import { CopyButton } from '@/components/shared/copy-button'
 import { ModelBadge } from '@/components/shared/model-badge'
-import { LogStatusBadge, StatusDot } from '@/components/shared/status-dot'
+import { logMap, StatusDot } from '@/components/shared/status-dot'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -55,6 +56,7 @@ import { cn } from '@/lib/utils'
 const PAGE_SIZE = 15
 
 export function LogsPage() {
+  const { t, i18n } = useTranslation('user')
   const [search, setSearch] = useState('')
   const [model, setModel] = useState('all')
   const [status, setStatus] = useState<'all' | LogStatus>('all')
@@ -99,7 +101,18 @@ export function LogsPage() {
     downloadCSV(
       'yuki-usage-logs.csv',
       [
-        ['时间', '请求ID', '模型', 'Tokens输入', 'Tokens输出', '消费USD', '渠道', '密钥', '状态', '延迟ms'],
+        [
+          t('logs.csv.time'),
+          t('logs.csv.requestId'),
+          t('logs.csv.model'),
+          t('logs.csv.tokensInput'),
+          t('logs.csv.tokensOutput'),
+          t('logs.csv.spendUsd'),
+          t('logs.csv.channel'),
+          t('logs.csv.key'),
+          t('logs.csv.status'),
+          t('logs.csv.latencyMs'),
+        ],
         ...rows.map((log) => [
           log.createdAt,
           log.requestId,
@@ -119,12 +132,12 @@ export function LogsPage() {
   return (
     <>
       <PageHeader
-        title="用量日志"
-        description="每次调用都会记录 tokens、额度与渠道。点击任意行查看完整请求详情。"
+        title={t('logs.title')}
+        description={t('logs.description')}
         actions={
           <Button variant="secondary" onClick={exportCSV} disabled={rows.length === 0}>
             <FileSearch />
-            导出 CSV
+            {t('logs.export')}
           </Button>
         }
       />
@@ -139,7 +152,7 @@ export function LogsPage() {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="搜索 request_id"
+              placeholder={t('logs.filters.searchPlaceholder')}
               className="h-8 w-[240px] pl-8 text-[12.5px]"
             />
           </div>
@@ -155,7 +168,7 @@ export function LogsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部模型</SelectItem>
+              <SelectItem value="all">{t('logs.filters.allModels')}</SelectItem>
               {modelOptions.map((m) => (
                 <SelectItem key={m.id} value={m.id}>
                   {m.name}
@@ -175,20 +188,22 @@ export function LogsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">全部状态</SelectItem>
-              <SelectItem value="success">成功</SelectItem>
-              <SelectItem value="error">失败</SelectItem>
+              <SelectItem value="all">{t('logs.filters.allStatus')}</SelectItem>
+              <SelectItem value="success">
+                {t('status.log.success')}
+              </SelectItem>
+              <SelectItem value="error">{t('status.log.error')}</SelectItem>
             </SelectContent>
           </Select>
 
           <Button variant="ghost" size="sm" onClick={reset}>
             <RotateCcw className="size-3.5" />
-            重置
+            {t('logs.filters.reset')}
           </Button>
 
           <div className="ml-auto flex items-center gap-2">
             <Badge variant="outline" size="sm">
-              {total} 条记录
+              {t('logs.filters.total', { count: total })}
             </Badge>
           </div>
         </div>
@@ -196,14 +211,16 @@ export function LogsPage() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>时间</TableHead>
-              <TableHead>请求 ID</TableHead>
-              <TableHead>模型</TableHead>
-              <TableHead>Tokens</TableHead>
-              <TableHead>消费</TableHead>
-              <TableHead>渠道</TableHead>
-              <TableHead>状态</TableHead>
-              <TableHead className="text-right">延迟</TableHead>
+              <TableHead>{t('logs.table.time')}</TableHead>
+              <TableHead>{t('logs.table.requestId')}</TableHead>
+              <TableHead>{t('logs.table.model')}</TableHead>
+              <TableHead>{t('logs.table.tokens')}</TableHead>
+              <TableHead>{t('logs.table.spend')}</TableHead>
+              <TableHead>{t('logs.table.channel')}</TableHead>
+              <TableHead>{t('logs.table.status')}</TableHead>
+              <TableHead className="text-right">
+                {t('logs.table.latency')}
+              </TableHead>
               <TableHead className="w-8" />
             </TableRow>
           </TableHeader>
@@ -215,7 +232,7 @@ export function LogsPage() {
                 onClick={() => setActive(log)}
               >
                 <TableCell className="font-mono text-[11.5px] tabular text-fg-tertiary">
-                  {new Intl.DateTimeFormat('zh-CN', {
+                  {new Intl.DateTimeFormat(i18n.language, {
                     month: '2-digit',
                     day: '2-digit',
                     hour: '2-digit',
@@ -229,7 +246,7 @@ export function LogsPage() {
                       {log.requestId}
                     </code>
                     <span onClick={(e) => e.stopPropagation()}>
-                      <CopyButton value={log.requestId} label="复制请求 ID" />
+                      <CopyButton value={log.requestId} label={t('logs.copyRequestId')} />
                     </span>
                   </span>
                 </TableCell>
@@ -246,7 +263,10 @@ export function LogsPage() {
                 </TableCell>
                 <TableCell className="text-[12px]">{log.channel}</TableCell>
                 <TableCell>
-                  <LogStatusBadge status={log.status} />
+                  <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-secondary">
+                    <StatusDot tone={logMap[log.status].tone} />
+                    {t(`status.log.${log.status}`)}
+                  </span>
                 </TableCell>
                 <TableCell className="text-right font-mono text-[11.5px] tabular">
                   {log.latencyMs}ms
@@ -260,10 +280,10 @@ export function LogsPage() {
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={9} className="py-16 text-center text-[13px] text-fg-tertiary">
                   {logsQuery.isLoading
-                    ? '正在加载请求记录…'
+                    ? t('logs.empty.loading')
                     : logsQuery.isError
                       ? errorMessage(logsQuery.error)
-                      : '没有匹配的请求记录'}
+                      : t('logs.empty.none')}
                 </TableCell>
               </TableRow>
             )}
@@ -273,7 +293,7 @@ export function LogsPage() {
         <div className="flex items-center justify-between px-4 py-2.5">
           <span className="text-[11.5px] text-fg-tertiary">
             {total === 0
-              ? '0 条'
+              ? t('logs.pagination.zero')
               : `${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
                   currentPage * PAGE_SIZE,
                   total,
@@ -285,7 +305,7 @@ export function LogsPage() {
               size="icon-sm"
               disabled={currentPage <= 1}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
-              aria-label="上一页"
+              aria-label={t('logs.pagination.prev')}
             >
               <ArrowLeft className="size-3.5" />
             </Button>
@@ -297,7 +317,7 @@ export function LogsPage() {
               size="icon-sm"
               disabled={currentPage >= pageCount}
               onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-              aria-label="下一页"
+              aria-label={t('logs.pagination.next')}
             >
               <ArrowRight className="size-3.5" />
             </Button>
@@ -317,6 +337,7 @@ function LogDetailSheet({
   log: UsageLog | null
   onClose: () => void
 }) {
+  const { t } = useTranslation('user')
   const open = log !== null
   const tone =
     log?.status === 'success'
@@ -333,35 +354,48 @@ function LogDetailSheet({
             <SheetHeader>
               <div className="flex items-center gap-2">
                 <StatusDot tone={tone} className="size-2" />
-                <SheetTitle>请求详情</SheetTitle>
-                <LogStatusBadge status={log.status} />
+                <SheetTitle>{t('logs.detail.title')}</SheetTitle>
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] text-fg-secondary">
+                  <StatusDot tone={logMap[log.status].tone} />
+                  {t(`status.log.${log.status}`)}
+                </span>
               </div>
               <SheetDescription className="flex items-center gap-1 font-mono text-[11.5px]">
                 {log.requestId}
-                <CopyButton value={log.requestId} label="复制请求 ID" />
+                <CopyButton value={log.requestId} label={t('logs.copyRequestId')} />
               </SheetDescription>
             </SheetHeader>
 
             <SheetBody className="space-y-6">
               <div className="grid grid-cols-3 gap-2">
-                <MiniStat label="消费" value={formatQuota(log.quota)} />
-                <MiniStat label="延迟" value={`${log.latencyMs}ms`} />
-                <MiniStat label="总 Tokens" value={formatCompact(log.promptTokens + log.completionTokens)} />
+                <MiniStat label={t('logs.detail.spend')} value={formatQuota(log.quota)} />
+                <MiniStat label={t('logs.detail.latency')} value={`${log.latencyMs}ms`} />
+                <MiniStat
+                  label={t('logs.detail.totalTokens')}
+                  value={formatCompact(log.promptTokens + log.completionTokens)}
+                />
               </div>
 
               <section>
                 <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-tertiary">
-                  调用信息
+                  {t('logs.detail.callInfo')}
                 </h4>
                 <div className="divide-subtle overflow-hidden rounded-control border border-border bg-bg-card/60">
-                  <DetailRow label="时间" value={formatFullDateTime(log.createdAt)} mono />
-                  <DetailRow label="模型" value={log.model} mono />
-                  <DetailRow label="渠道" value={log.channel} />
-                  <DetailRow label="密钥" value={log.keyName} />
-                  <DetailRow label="来源 IP" value={log.ip} mono />
+                  <DetailRow
+                    label={t('logs.detail.time')}
+                    value={formatFullDateTime(log.createdAt)}
+                    mono
+                  />
+                  <DetailRow label={t('logs.detail.model')} value={log.model} mono />
+                  <DetailRow label={t('logs.detail.channel')} value={log.channel} />
+                  <DetailRow label={t('logs.detail.key')} value={log.keyName} />
+                  <DetailRow label={t('logs.detail.ip')} value={log.ip} mono />
                   <DetailRow
                     label="Tokens"
-                    value={`${log.promptTokens.toLocaleString()} 输入 · ${log.completionTokens.toLocaleString()} 输出`}
+                    value={t('logs.detail.tokensValue', {
+                      input: log.promptTokens.toLocaleString(),
+                      output: log.completionTokens.toLocaleString(),
+                    })}
                     mono
                   />
                 </div>
@@ -370,10 +404,10 @@ function LogDetailSheet({
               <section>
                 <div className="mb-2 flex items-center justify-between">
                   <h4 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-fg-tertiary">
-                    请求 / 响应
+                    {t('logs.detail.requestResponse')}
                   </h4>
                   <Badge variant="outline" size="sm">
-                    已脱敏
+                    {t('logs.detail.redacted')}
                   </Badge>
                 </div>
                 <div className="space-y-2">

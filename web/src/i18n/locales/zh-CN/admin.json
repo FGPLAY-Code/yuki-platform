@@ -1,0 +1,494 @@
+{
+  "overview": {
+    "eyebrow": "管理 · 平台",
+    "title": "平台总览",
+    "description": "全平台消费、请求、用户与渠道健康的实时快照。",
+    "loading": "正在加载平台指标…",
+    "loadError": "无法加载平台指标",
+    "retry": "重试",
+    "refresh": "刷新",
+    "refreshed": "数据已刷新",
+    "stats": {
+      "todaySpend": "今日消费",
+      "todaySpendHint": "已结算 · 对账正常",
+      "todayRequests": "今日请求",
+      "activeUsersHint": "活跃用户 {{count}} 人",
+      "activeUsers": "活跃用户",
+      "activeUsersDetail": "7 日内有请求的用户",
+      "channels": "渠道可用",
+      "channelsUnhealthyHint": "{{count}} 个渠道异常，已自动摘除",
+      "channelsHealthyHint": "全部渠道运行正常",
+      "channelsAbnormal": "{{count}} 个异常",
+      "channelsNeedsAction": "需处理"
+    },
+    "trend": {
+      "title": "平台请求趋势",
+      "description": "近 30 天 · 全渠道聚合",
+      "series": "请求量"
+    },
+    "health": {
+      "title": "渠道健康墙",
+      "description": "探活与真实请求综合判定",
+      "manage": "管理",
+      "empty": "还没有配置渠道",
+      "status": {
+        "healthy": "正常",
+        "degraded": "降级",
+        "down": "不可用"
+      }
+    },
+    "alerts": {
+      "title": "异常告警",
+      "description": "来自渠道探活与额度监控",
+      "pending": "{{count}} 条待处理",
+      "empty": "暂无异常告警"
+    },
+    "recent": {
+      "title": "最近注册",
+      "description": "新用户与注册来源",
+      "all": "全部",
+      "empty": "暂无注册用户"
+    }
+  },
+  "users": {
+    "eyebrow": "管理 · 用户",
+    "title": "用户管理",
+    "description": "调整用户额度、分组与状态。所有写操作都会留下审计记录。",
+    "export": "导出 CSV",
+    "exported": "用户列表已导出",
+    "searchPlaceholder": "搜索用户名 / 邮箱 / ID",
+    "filter": {
+      "allGroups": "全部分组",
+      "allStatuses": "全部状态",
+      "active": "正常",
+      "banned": "已封禁"
+    },
+    "total": "{{count}} 位用户",
+    "table": {
+      "user": "用户",
+      "group": "分组",
+      "balance": "余额",
+      "used": "累计消费",
+      "status": "状态",
+      "createdAt": "注册时间",
+      "lastActive": "最近活跃",
+      "actions": "操作"
+    },
+    "status": {
+      "active": "正常",
+      "banned": "已封禁"
+    },
+    "actions": {
+      "aria": "用户操作",
+      "adjust": "调整额度",
+      "resetPassword": "发送密码重置",
+      "resetPasswordToast": "密码重置链接将在 M2 邮件服务接入后开放",
+      "unban": "解除封禁",
+      "ban": "封禁用户"
+    },
+    "empty": {
+      "loading": "正在加载用户…",
+      "none": "没有匹配的用户"
+    },
+    "pagination": {
+      "total": "共 {{count}} 位用户",
+      "prev": "上一页",
+      "next": "下一页"
+    },
+    "toast": {
+      "auditWritten": "操作已写入审计日志"
+    },
+    "adjust": {
+      "title": "调整用户额度",
+      "auditNotice": "操作将写入审计日志，记录操作人、时间与变动额度。",
+      "currentBalance": "当前余额",
+      "amount": "增加额度（USD）",
+      "note": "备注",
+      "notePlaceholder": "例如：工单 #123 渠道降级补偿",
+      "invalidAmount": "请输入大于 0 的金额",
+      "cancel": "取消",
+      "submit": "确认调整",
+      "submitting": "提交中…"
+    },
+    "ban": {
+      "title": "封禁用户？",
+      "unbanTitle": "解除封禁？",
+      "unbanDescription": "「{{name}}」将恢复 API 调用权限。",
+      "banDescription": "「{{name}}」的所有 API 密钥会立即失效，调用返回 403。",
+      "cancel": "取消",
+      "confirmBan": "确认封禁",
+      "confirmUnban": "解除封禁"
+    },
+    "csv": {
+      "id": "用户 ID",
+      "username": "用户名",
+      "email": "邮箱",
+      "group": "分组",
+      "balance": "余额 (USD)",
+      "used": "已用 (USD)",
+      "status": "状态",
+      "createdAt": "注册时间"
+    }
+  },
+  "channels": {
+    "eyebrow": "管理 · 渠道",
+    "title": "渠道管理",
+    "description": "上游协议接入、权重路由与健康探活。渠道密钥加密存储且永不回显。",
+    "create": "新建渠道",
+    "summary": {
+      "total": "共 {{count}} 个渠道",
+      "healthy": "健康 {{healthy}}/{{total}}",
+      "todayRequests": "今日请求 {{count}}",
+      "autoProbe": "自动探活 · 5 分钟"
+    },
+    "types": {
+      "openai": "OpenAI",
+      "azure": "Azure",
+      "claude": "Claude",
+      "gemini": "Gemini",
+      "custom": "自定义"
+    },
+    "table": {
+      "channel": "渠道",
+      "type": "类型",
+      "models": "模型",
+      "weight": "权重 / 优先级",
+      "health": "健康",
+      "latency": "延迟",
+      "todayRequests": "今日请求",
+      "enabled": "启用",
+      "actions": "操作"
+    },
+    "health": {
+      "healthy": "正常",
+      "degraded": "降级",
+      "down": "不可用"
+    },
+    "badge": {
+      "removed": "摘除"
+    },
+    "modelCount": "{{count}} 个",
+    "errorRate": "错误率 {{rate}}%",
+    "loading": "正在加载渠道…",
+    "empty": "还没有配置上游渠道，点击右上角新建",
+    "aria": {
+      "enable": "启用渠道",
+      "actions": "渠道操作"
+    },
+    "test": {
+      "testing": "测试中",
+      "test": "测试",
+      "success": "「{{name}}」探活成功",
+      "failed": "「{{name}}」探活失败",
+      "description": "延迟 {{latency}}ms · HTTP {{status}}"
+    },
+    "toast": {
+      "enabled": "已启用「{{name}}」",
+      "disabled": "已停用「{{name}}」",
+      "updated": "渠道已更新",
+      "created": "渠道已创建",
+      "deleted": "已删除「{{name}}」"
+    },
+    "delete": {
+      "title": "删除渠道？",
+      "description": "「{{name}}」及其路由索引会被删除，使用该渠道的模型请求将自动切换到其他可用渠道。此操作不可撤销。",
+      "cancel": "取消",
+      "confirm": "确认删除",
+      "deleting": "删除中…"
+    },
+    "dialog": {
+      "editTitle": "编辑渠道",
+      "createTitle": "新建渠道",
+      "description": "渠道密钥加密存储，保存后不再回显。修改留空表示保持原密钥。",
+      "name": "渠道名称",
+      "namePlaceholder": "例如：OpenAI 主渠道",
+      "group": "分组",
+      "protocol": "协议类型",
+      "baseUrl": "Base URL",
+      "apiKey": "上游密钥",
+      "apiKeyConfigured": "•••••••• 已配置，留空不修改",
+      "models": "可用模型",
+      "selectedCount": "已选 {{count}} 个",
+      "weight": "权重",
+      "weightHint": "同优先级内按权重随机分流",
+      "priority": "优先级",
+      "priorityHint": "数值越大越优先（同优先级按权重分流）",
+      "testConnection": "测试连接",
+      "testing": "正在探活…",
+      "connectionOk": "连接正常",
+      "connectionFailed": "连接失败",
+      "testHintSaved": "探活使用已保存的配置真实调用 /models",
+      "testHintUnsaved": "保存后可测试连接",
+      "saveFirst": "请先保存渠道，再使用真实配置探活",
+      "nameRequired": "请填写渠道名称",
+      "baseUrlRequired": "请填写 Base URL",
+      "modelsRequired": "请至少选择一个模型",
+      "cancel": "取消",
+      "saving": "保存中…",
+      "saveChanges": "保存更改",
+      "create": "创建渠道"
+    },
+    "actions": {
+      "edit": "编辑渠道",
+      "weightToast": "权重与优先级可在编辑中调整",
+      "delete": "删除"
+    }
+  },
+  "pricing": {
+    "eyebrow": "管理 · 计价",
+    "title": "计价管理",
+    "description": "维护模型倍率与展示单价。输入输出价格锚定 USD / 1M tokens。",
+    "sync": "同步上游",
+    "syncToast": "上游定价同步将在 M2 提供，当前请手动维护",
+    "saveAll": "保存全部",
+    "saveAllCount": "保存全部（{{count}}）",
+    "table": {
+      "model": "模型",
+      "provider": "厂商",
+      "input": "输入 · $/1M",
+      "output": "输出 · $/1M",
+      "ratio": "倍率",
+      "status": "状态",
+      "save": "保存"
+    },
+    "loading": "正在加载计价…",
+    "empty": "暂无模型计价",
+    "unsaved": "未保存",
+    "status": {
+      "enabled": "启用",
+      "disabled": "停用"
+    },
+    "aria": {
+      "saveRow": "保存此行"
+    },
+    "tip": {
+      "label": "提示",
+      "text": "倍率 = 输入单价 ÷ $0.50；输出倍率由「输出价 ÷ 输入价」自动推导。修改价格不会影响已结算的历史请求。",
+      "audit": "计价变更将写入审计日志"
+    },
+    "toast": {
+      "saved": "「{{name}}」计价已保存",
+      "savedDesc": "已写入审计日志",
+      "savedAll": "已保存 {{count}} 个模型的价格",
+      "savedAllDesc": "新价格对下一个请求立即生效"
+    },
+    "error": {
+      "inputInvalid": "输入价格必须是非负数字",
+      "outputInvalid": "输出价格必须是非负数字"
+    }
+  },
+  "redemptions": {
+    "eyebrow": "管理 · 兑换码",
+    "title": "兑换码",
+    "description": "批量生成充值兑换码。明文仅在生成时展示一次，请及时导出。",
+    "activeBatches": "{{count}} 个有效批次",
+    "generate": {
+      "title": "批量生成",
+      "description": "每个兑换码只能使用一次",
+      "amount": "面额（USD）",
+      "count": "数量",
+      "expiry": "有效期",
+      "expiry30": "30 天",
+      "expiry90": "90 天",
+      "expiry180": "180 天",
+      "expiry365": "1 年",
+      "note": "备注（可选）",
+      "notePlaceholder": "例如：12 月社区活动",
+      "total": "总面额",
+      "submit": "生成兑换码",
+      "submitting": "生成中…",
+      "footnote": "生成操作将写入审计日志，明文不可再次查看",
+      "errorAmount": "面额必须大于 0",
+      "errorCount": "生成数量需在 1–500 之间",
+      "errorExpiry": "有效期需在 1–3650 天之间"
+    },
+    "result": {
+      "title": "本次生成结果",
+      "summary": "{{count}} 个兑换码 · 批次 {{batch}} · 仅展示一次",
+      "placeholder": "生成后将在此一次性展示明文",
+      "copyAll": "复制全部",
+      "export": "导出 CSV",
+      "emptyTitle": "尚未生成兑换码",
+      "emptyDescription": "填写左侧面额与数量后点击生成，结果会在此展示。",
+      "copyCode": "复制兑换码"
+    },
+    "toast": {
+      "generated": "已生成 {{count}} 个兑换码",
+      "generatedDesc": "批次 {{batch}} · 总面额 {{amount}}",
+      "copied": "已复制 {{count}} 个兑换码",
+      "copyFailed": "复制失败",
+      "exported": "兑换码已导出为 CSV",
+      "batchVoided": "批次 {{batch}} 已作废",
+      "batchVoidedDesc": "{{count}} 张未使用兑换码已失效"
+    },
+    "batches": {
+      "title": "批次记录",
+      "description": "追踪兑换码的生成、使用与作废",
+      "export": "导出全部",
+      "exported": "批次记录已导出",
+      "loading": "正在加载批次…",
+      "empty": "还没有生成过兑换码"
+    },
+    "table": {
+      "batchNo": "批次号",
+      "amount": "面额",
+      "usage": "使用情况",
+      "status": "状态",
+      "createdAt": "创建时间",
+      "expiresAt": "过期时间",
+      "note": "备注",
+      "actions": "操作"
+    },
+    "status": {
+      "active": "有效",
+      "void": "已作废"
+    },
+    "void": "作废",
+    "csv": {
+      "batchNo": "批次号",
+      "amount": "面额",
+      "count": "数量",
+      "used": "已用",
+      "status": "状态",
+      "createdAt": "创建时间",
+      "expiresAt": "过期时间",
+      "note": "备注"
+    }
+  },
+  "logs": {
+    "eyebrow": "管理 · 日志",
+    "title": "平台流水",
+    "description": "全平台调用流水与管理员审计日志。审计记录不可删除，保留 180 天。",
+    "export": "导出 CSV",
+    "exported": "日志已导出",
+    "tabs": {
+      "flow": "调用流水",
+      "audit": "审计日志"
+    },
+    "flow": {
+      "searchPlaceholder": "搜索请求 ID",
+      "allModels": "全部模型",
+      "allStatuses": "全部状态",
+      "statusSuccess": "成功",
+      "statusError": "失败",
+      "recent": "最近 {{count}} 条",
+      "loading": "正在加载流水…",
+      "empty": "没有匹配的流水",
+      "totalPages": "共 {{total}} 条 · 第 {{page}} / {{pages}} 页"
+    },
+    "table": {
+      "time": "时间",
+      "requestId": "请求 ID",
+      "model": "模型",
+      "key": "密钥",
+      "tokens": "Tokens",
+      "spend": "消费",
+      "channel": "渠道",
+      "status": "状态",
+      "latency": "延迟"
+    },
+    "audit": {
+      "searchPlaceholder": "搜索操作人 / 操作 / 对象",
+      "total": "{{count}} 条记录",
+      "loading": "正在加载审计日志…",
+      "empty": "没有匹配的审计记录",
+      "totalPages": "共 {{total}} 条 · 第 {{page}} / {{pages}} 页"
+    },
+    "auditTable": {
+      "time": "时间",
+      "actor": "操作人",
+      "action": "操作",
+      "target": "对象",
+      "detail": "详情",
+      "ip": "来源 IP"
+    },
+    "pagination": {
+      "prev": "上一页",
+      "next": "下一页"
+    },
+    "status": {
+      "success": "成功",
+      "error": "失败",
+      "timeout": "超时"
+    },
+    "auditActions": {
+      "createChannel": "创建渠道",
+      "updateChannel": "更新渠道",
+      "deleteChannel": "删除渠道",
+      "enableChannel": "启用渠道",
+      "disableChannel": "停用渠道",
+      "updateSettings": "更新站点设置",
+      "generateRedemptions": "生成兑换码",
+      "voidBatch": "作废兑换码批次",
+      "voidRedemption": "作废兑换码",
+      "adjustUser": "调整用户",
+      "deleteUser": "删除用户",
+      "updatePricing": "更新模型计价",
+      "deletePricing": "删除模型计价"
+    },
+    "csv": {
+      "flowTime": "时间",
+      "requestId": "请求ID",
+      "model": "模型",
+      "key": "密钥",
+      "spendUsd": "消费USD",
+      "channel": "渠道",
+      "status": "状态",
+      "latencyMs": "延迟ms",
+      "auditTime": "时间",
+      "actor": "操作人",
+      "action": "操作",
+      "target": "对象",
+      "detail": "详情",
+      "ip": "IP"
+    }
+  },
+  "settings": {
+    "eyebrow": "管理 · 站点",
+    "title": "站点设置",
+    "description": "控制注册、赠送额度、限流与站点公告。所有变更即时生效并写入审计日志。",
+    "save": "保存设置",
+    "saving": "保存中…",
+    "toast": {
+      "saved": "站点设置已保存",
+      "savedDesc": "配置已热更新，无需重启服务"
+    },
+    "sections": {
+      "register": "注册与额度",
+      "registerDesc": "新用户进入平台的默认策略",
+      "rateLimit": "限流参数",
+      "rateLimitDesc": "保护上游与平台稳定性的默认阈值",
+      "site": "站点信息",
+      "siteDesc": "用户可见的品牌与公告",
+      "security": "安全与合规",
+      "securityDesc": "访问控制与日志保留策略"
+    },
+    "registerEnabled": "开放注册",
+    "registerEnabledDesc": "关闭后仅管理员可创建账号",
+    "giftQuota": "注册赠送额度",
+    "giftQuotaHint": "新用户注册时一次性发放",
+    "rateLimitUser": "单用户限流",
+    "rateLimitUserHint": "例如 60/min",
+    "rateLimitIP": "单 IP 限流",
+    "rateLimitIPHint": "例如 20/min",
+    "retryTimes": "上游重试次数",
+    "retryTimesHint": "5xx / 429 时切换渠道",
+    "rateLimitNotePrefix": "超限请求返回 429 并携带",
+    "rateLimitNoteSuffix": "头；渠道维度的限流在渠道编辑中单独配置。",
+    "siteName": "站点名称",
+    "announcement": "站点公告",
+    "announcementHint": "支持纯文本，留空则不展示公告条",
+    "maintenance": "维护模式",
+    "maintenanceActive": "已开启",
+    "maintenanceDesc": "开启后非管理员的 /v1 模型请求返回 503，用于应急维护。",
+    "usersBlocked": "用户不可访问",
+    "normal": "正常运行",
+    "retention": "审计日志保留",
+    "retentionHint": "M2 起按此策略归档（当前保留全部）",
+    "retention90": "90 天",
+    "retention180": "180 天",
+    "retention365": "365 天",
+    "securityNote": "注册邮箱域名白名单、两步验证等策略在 M2 提供。",
+    "footerNote": "配置写入 PostgreSQL settings 表，保存后下一个请求立即生效"
+  }
+}

@@ -37,9 +37,12 @@ type Service struct {
 	Cipher *crypto.Cipher
 	Log    *slog.Logger
 
-	jwtPrivate ed25519.PrivateKey
-	jwtPublic  ed25519.PublicKey
-	dummyHash  string
+	jwtPrivate     ed25519.PrivateKey
+	jwtPublic      ed25519.PublicKey
+	jwtPreviousPub ed25519.PublicKey
+	jwtKid         string
+	jwtPreviousKid string
+	dummyHash      string
 
 	pricingMu    sync.RWMutex
 	pricingCache map[string]model.ModelPricing
@@ -84,6 +87,20 @@ func New(db *gorm.DB, st *store.Store, cfg *config.Config, cipher *crypto.Cipher
 			return nil, err
 		}
 		s.jwtPublic = pub
+	}
+	s.jwtKid = crypto.KeyID(s.jwtPublic)
+
+	// 轮换期：旧公钥只用于校验，签发仍使用当前私钥。
+	if strings.TrimSpace(cfg.JWTPreviousPublicKey) != "" {
+		previous, err := crypto.ParseEd25519Public(cfg.JWTPreviousPublicKey)
+		if err != nil {
+			return nil, fmt.Errorf("parse JWT_PREVIOUS_PUBLIC_KEY: %w", err)
+		}
+		if crypto.KeyID(previous) == s.jwtKid {
+			return nil, errors.New("JWT_PREVIOUS_PUBLIC_KEY must differ from the current public key")
+		}
+		s.jwtPreviousPub = previous
+		s.jwtPreviousKid = crypto.KeyID(previous)
 	}
 
 	dummy, err := crypto.HashPassword("yuki-dummy-password")

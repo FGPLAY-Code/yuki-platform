@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation, Trans } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Camera,
@@ -45,6 +46,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth'
+import { applyLanguage, type SupportedLanguage } from '@/i18n'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { formatDate } from '@/lib/format'
@@ -68,6 +70,7 @@ function FormRow({
 }
 
 export function SettingsPage() {
+  const { t, i18n } = useTranslation('user')
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const authUser = useAuthStore((s) => s.user)
@@ -116,7 +119,7 @@ export function SettingsPage() {
     onSuccess: (updated) => {
       applyUser(updated)
       void queryClient.invalidateQueries({ queryKey: ['self'] })
-      toast.success('个人资料已保存')
+      toast.success(t('settings.profile.saved'))
     },
     onError: (error) => toast.error(errorMessage(error)),
   })
@@ -129,7 +132,7 @@ export function SettingsPage() {
       setNewPassword('')
       setConfirmPassword('')
       setPasswordError('')
-      toast.success('密码已更新')
+      toast.success(t('settings.password.saved'))
     },
     onError: (error) => {
       const message = errorMessage(error)
@@ -142,15 +145,15 @@ export function SettingsPage() {
 
   function savePassword() {
     if (!currentPassword) {
-      setPasswordError('请输入当前密码')
+      setPasswordError(t('settings.password.errors.currentRequired'))
       return
     }
     if (newPassword.length < 8) {
-      setPasswordError('新密码至少 8 位，建议包含大小写与数字')
+      setPasswordError(t('settings.password.errors.tooShort'))
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordError('两次输入的新密码不一致')
+      setPasswordError(t('settings.password.errors.mismatch'))
       return
     }
     setPasswordError('')
@@ -160,23 +163,23 @@ export function SettingsPage() {
   return (
     <>
       <PageHeader
-        title="个人设置"
-        description="管理账号资料、安全选项与界面偏好。"
+        title={t('settings.title')}
+        description={t('settings.description')}
       />
 
       <Tabs defaultValue="profile" className="max-w-3xl">
         <TabsList>
           <TabsTrigger value="profile">
             <UserRound className="size-3.5" />
-            个人资料
+            {t('settings.tabs.profile')}
           </TabsTrigger>
           <TabsTrigger value="security">
             <ShieldCheck className="size-3.5" />
-            账号安全
+            {t('settings.tabs.security')}
           </TabsTrigger>
           <TabsTrigger value="preferences">
             <Palette className="size-3.5" />
-            偏好设置
+            {t('settings.tabs.preferences')}
           </TabsTrigger>
         </TabsList>
 
@@ -189,49 +192,59 @@ export function SettingsPage() {
                   {user.username}
                 </div>
                 <div className="mt-0.5 text-[12px] text-fg-tertiary">
-                  加入于 {formatDate(user.createdAt)} ·{' '}
-                  <span className="uppercase">{user.group}</span> 分组
+                  <Trans
+                    ns="user"
+                    i18nKey="settings.profile.joined"
+                    values={{ date: formatDate(user.createdAt), group: user.group }}
+                    components={{ group: <span className="uppercase" /> }}
+                  />
                 </div>
               </div>
               <div className="ml-auto">
                 <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => toast('头像上传将在对象存储接入后开放')}
+                  onClick={() => toast(t('settings.profile.avatarSoon'))}
                 >
                   <Camera className="size-3.5" />
-                  更换头像
+                  {t('settings.profile.changeAvatar')}
                 </Button>
               </div>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <FormRow label="用户名">
+              <FormRow label={t('settings.profile.username')}>
                 <Input
                   value={username}
                   onChange={(event) => setUsername(event.target.value)}
                 />
               </FormRow>
-              <FormRow label="邮箱" hint="修改后立即生效，可作为登录账号">
+              <FormRow
+                label={t('settings.profile.email')}
+                hint={t('settings.profile.emailHint')}
+              >
                 <Input
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
                 />
               </FormRow>
-              <FormRow label="用户 ID">
+              <FormRow label={t('settings.profile.userId')}>
                 <Input
                   defaultValue={`#${user.id}`}
                   disabled
                   className="font-mono"
                 />
               </FormRow>
-              <FormRow label="账号分组" hint="分组影响渠道路由与价格倍率">
+              <FormRow
+                label={t('settings.profile.group')}
+                hint={t('settings.profile.groupHint')}
+              >
                 <div className="flex h-9 items-center">
                   <Badge variant="primary" className="uppercase">
                     {user.group}
                   </Badge>
                   <span className="ml-2 text-[12px] text-fg-tertiary">
-                    标准倍率 · 全模型可用
+                    {t('settings.profile.groupNote')}
                   </span>
                 </div>
               </FormRow>
@@ -243,7 +256,9 @@ export function SettingsPage() {
                 disabled={profileMutation.isPending}
                 onClick={() => profileMutation.mutate()}
               >
-                {profileMutation.isPending ? '保存中…' : '保存更改'}
+                {profileMutation.isPending
+                  ? t('settings.profile.saving')
+                  : t('settings.profile.save')}
               </Button>
             </div>
           </Card>
@@ -251,12 +266,14 @@ export function SettingsPage() {
 
         <TabsContent value="security" className="max-w-3xl space-y-4">
           <Card className="p-6">
-            <h3 className="text-[15px] font-semibold text-fg">修改密码</h3>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('settings.password.title')}
+            </h3>
             <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-              修改后请妥善保管新密码；其他设备在刷新会话后需要重新登录。
+              {t('settings.password.description')}
             </p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <FormRow label="当前密码">
+              <FormRow label={t('settings.password.current')}>
                 <Input
                   type="password"
                   placeholder="••••••••"
@@ -268,7 +285,10 @@ export function SettingsPage() {
                 />
               </FormRow>
               <div className="hidden sm:block" />
-              <FormRow label="新密码" hint="至少 8 位，建议包含大小写与数字">
+              <FormRow
+                label={t('settings.password.new')}
+                hint={t('settings.password.hint')}
+              >
                 <Input
                   type="password"
                   placeholder="••••••••"
@@ -279,7 +299,7 @@ export function SettingsPage() {
                   }}
                 />
               </FormRow>
-              <FormRow label="确认新密码">
+              <FormRow label={t('settings.password.confirm')}>
                 <Input
                   type="password"
                   placeholder="••••••••"
@@ -300,7 +320,9 @@ export function SettingsPage() {
                 onClick={savePassword}
                 disabled={passwordMutation.isPending}
               >
-                {passwordMutation.isPending ? '更新中…' : '更新密码'}
+                {passwordMutation.isPending
+                  ? t('settings.password.updating')
+                  : t('settings.password.update')}
               </Button>
             </div>
           </Card>
@@ -309,13 +331,13 @@ export function SettingsPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 text-[14px] font-medium text-fg">
-                  两步验证
+                  {t('settings.security.twoFactor.title')}
                   <Badge variant="outline" size="sm">
                     M2
                   </Badge>
                 </div>
                 <p className="mt-1 max-w-lg text-[12px] text-fg-tertiary">
-                  使用 TOTP 应用为登录增加第二道验证。密钥与恢复码将在开启时一次性展示。
+                  {t('settings.security.twoFactor.description')}
                 </p>
               </div>
               <Switch disabled />
@@ -323,9 +345,11 @@ export function SettingsPage() {
             <Separator className="my-5" />
             <div className="flex items-start justify-between gap-4">
               <div>
-                <div className="text-[14px] font-medium text-fg">当前会话</div>
+                <div className="text-[14px] font-medium text-fg">
+                  {t('settings.security.session.title')}
+                </div>
                 <p className="mt-1 text-[12px] text-fg-tertiary">
-                  退出后将清除本地登录状态并吊销当前刷新令牌
+                  {t('settings.security.session.description')}
                 </p>
               </div>
               <Button
@@ -334,32 +358,36 @@ export function SettingsPage() {
                 onClick={() => setLogoutOpen(true)}
               >
                 <LogOut className="size-3.5" />
-                退出登录
+                {t('settings.security.session.logout')}
               </Button>
             </div>
           </Card>
 
           <Card className="border-danger/20 p-6">
-            <h3 className="text-[14px] font-medium text-fg">危险区域</h3>
+            <h3 className="text-[14px] font-medium text-fg">
+              {t('settings.security.danger.title')}
+            </h3>
             <p className="mt-1 text-[12px] text-fg-tertiary">
-              注销账号将删除你的密钥、日志与余额，操作不可恢复。管理员需先移交角色。
+              {t('settings.security.danger.description')}
             </p>
             <Button
               variant="danger"
               size="sm"
               className="mt-4"
-              onClick={() => toast.error('注销账号需要邮件二次确认，M2 开放')}
+              onClick={() => toast.error(t('settings.security.danger.toast'))}
             >
-              注销账号
+              {t('settings.security.danger.delete')}
             </Button>
           </Card>
         </TabsContent>
 
         <TabsContent value="preferences" className="max-w-3xl space-y-4">
           <Card className="p-6">
-            <h3 className="text-[15px] font-semibold text-fg">界面</h3>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('settings.preferences.interface.title')}
+            </h3>
             <p className="mt-0.5 text-[12.5px] text-fg-secondary">
-              偏好保存在本地浏览器，跟随设备生效。
+              {t('settings.preferences.interface.description')}
             </p>
 
             <div className="mt-5 space-y-5">
@@ -367,20 +395,32 @@ export function SettingsPage() {
                 <div className="flex items-start gap-3">
                   <Languages className="mt-0.5 size-4 text-fg-tertiary" />
                   <div>
-                    <div className="text-[13px] text-fg">语言</div>
+                    <div className="text-[13px] text-fg">
+                      {t('settings.preferences.language.title')}
+                    </div>
                     <div className="text-[11.5px] text-fg-tertiary">
-                      源语言为简体中文，en-US 文案覆盖中
+                      {t('settings.preferences.language.description')}
                     </div>
                   </div>
                 </div>
-                <Select defaultValue="zh-CN">
-                  <SelectTrigger className="w-[180px]">
+                <Select
+                  value={i18n.resolvedLanguage ?? 'zh-CN'}
+                  onValueChange={(value) =>
+                    applyLanguage(value as SupportedLanguage)
+                  }
+                >
+                  <SelectTrigger
+                    className="w-[180px]"
+                    aria-label={t('settings.preferences.language.title')}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="zh-CN">简体中文</SelectItem>
-                    <SelectItem value="en-US" disabled>
-                      English (US) · M2
+                    <SelectItem value="zh-CN">
+                      {t('settings.preferences.language.zh')}
+                    </SelectItem>
+                    <SelectItem value="en-US">
+                      {t('settings.preferences.language.en')}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -392,20 +432,29 @@ export function SettingsPage() {
                 <div className="flex items-start gap-3">
                   <Globe className="mt-0.5 size-4 text-fg-tertiary" />
                   <div>
-                    <div className="text-[13px] text-fg">时区</div>
+                    <div className="text-[13px] text-fg">
+                      {t('settings.preferences.timezone.title')}
+                    </div>
                     <div className="text-[11.5px] text-fg-tertiary">
-                      日志时间按所选时区展示，存储始终为 UTC
+                      {t('settings.preferences.timezone.description')}
                     </div>
                   </div>
                 </div>
                 <Select defaultValue="utc8">
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger
+                    className="w-[180px]"
+                    aria-label={t('settings.preferences.timezone.title')}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="utc8">UTC+8 · 北京时间</SelectItem>
+                    <SelectItem value="utc8">
+                      {t('settings.preferences.timezone.utc8')}
+                    </SelectItem>
                     <SelectItem value="utc">UTC</SelectItem>
-                    <SelectItem value="utc-5">UTC−5 · 纽约</SelectItem>
+                    <SelectItem value="utc-5">
+                      {t('settings.preferences.timezone.utcMinus5')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -417,24 +466,29 @@ export function SettingsPage() {
                   <Moon className="mt-0.5 size-4 text-fg-tertiary" />
                   <div>
                     <div className="flex items-center gap-2 text-[13px] text-fg">
-                      主题
+                      {t('settings.preferences.theme.title')}
                       <Badge variant="outline" size="sm">
                         Dark only
                       </Badge>
                     </div>
                     <div className="text-[11.5px] text-fg-tertiary">
-                      Light 主题以 token 覆盖组实现，M2 上线
+                      {t('settings.preferences.theme.description')}
                     </div>
                   </div>
                 </div>
                 <Select defaultValue="dark">
-                  <SelectTrigger className="w-[180px]">
+                  <SelectTrigger
+                    className="w-[180px]"
+                    aria-label={t('settings.preferences.theme.title')}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="dark">深色（默认）</SelectItem>
+                    <SelectItem value="dark">
+                      {t('settings.preferences.theme.dark')}
+                    </SelectItem>
                     <SelectItem value="light" disabled>
-                      浅色 · M2
+                      {t('settings.preferences.theme.light')}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -443,22 +497,32 @@ export function SettingsPage() {
           </Card>
 
           <Card className="p-6">
-            <h3 className="text-[15px] font-semibold text-fg">通知</h3>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('settings.preferences.notifications.title')}
+            </h3>
             <div className="mt-4 space-y-4">
               <div className="flex items-center justify-between gap-6">
                 <div>
-                  <div className="text-[13px] text-fg">额度不足预警</div>
+                  <div className="text-[13px] text-fg">
+                    {t('settings.preferences.notifications.lowBalance.title')}
+                  </div>
                   <div className="text-[11.5px] text-fg-tertiary">
-                    余额低于 $1.00 时发送邮件提醒
+                    {t(
+                      'settings.preferences.notifications.lowBalance.description',
+                    )}
                   </div>
                 </div>
                 <Switch checked={emailAlert} onCheckedChange={setEmailAlert} />
               </div>
               <div className="flex items-center justify-between gap-6">
                 <div>
-                  <div className="text-[13px] text-fg">渠道状态通知</div>
+                  <div className="text-[13px] text-fg">
+                    {t('settings.preferences.notifications.channelStatus.title')}
+                  </div>
                   <div className="text-[11.5px] text-fg-tertiary">
-                    上游渠道降级或不可用时通知（M2：WebSocket 推送）
+                    {t(
+                      'settings.preferences.notifications.channelStatus.description',
+                    )}
                   </div>
                 </div>
                 <Switch
@@ -472,11 +536,11 @@ export function SettingsPage() {
           <Card className="flex items-center gap-3 p-4">
             <Keyboard className="size-4 text-fg-tertiary" />
             <p className="text-[12px] text-fg-secondary">
-              按下{' '}
+              {t('settings.preferences.shortcuts.before')}{' '}
               <kbd className="rounded-[3px] border border-border bg-white/[0.03] px-1.5 py-0.5 font-mono text-[10.5px] text-fg-tertiary">
                 Ctrl K
               </kbd>{' '}
-              打开命令面板，快速跳转页面或搜索模型价格。
+              {t('settings.preferences.shortcuts.after')}
             </p>
           </Card>
         </TabsContent>
@@ -485,14 +549,14 @@ export function SettingsPage() {
       <Dialog open={logoutOpen} onOpenChange={setLogoutOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>退出登录？</DialogTitle>
+            <DialogTitle>{t('settings.logout.title')}</DialogTitle>
             <DialogDescription>
-              当前会话的刷新令牌将被吊销，你需要重新登录才能继续使用控制台。
+              {t('settings.logout.description')}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="secondary" onClick={() => setLogoutOpen(false)}>
-              取消
+              {t('actions.cancel')}
             </Button>
             <Button
               variant="danger-solid"
@@ -500,12 +564,12 @@ export function SettingsPage() {
                 setLogoutOpen(false)
                 void logout().then(() => {
                   queryClient.clear()
-                  toast.success('已退出登录')
+                  toast.success(t('settings.logout.success'))
                   navigate('/login', { replace: true })
                 })
               }}
             >
-              确认退出
+              {t('settings.logout.confirm')}
             </Button>
           </DialogFooter>
         </DialogContent>

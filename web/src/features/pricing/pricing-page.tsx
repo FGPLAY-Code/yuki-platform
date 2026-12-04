@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Boxes, Search, Sparkles } from 'lucide-react'
 import type { ModelCategory, PricingModel } from '@/types/api'
@@ -16,14 +17,15 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { cn, trackReveal } from '@/lib/utils'
 
-const categories: { key: 'all' | ModelCategory; label: string }[] = [
-  { key: 'all', label: '全部' },
-  { key: 'chat', label: '对话' },
-  { key: 'vision', label: '视觉' },
-  { key: 'embedding', label: '嵌入' },
+const categories: { key: 'all' | ModelCategory; labelKey: string }[] = [
+  { key: 'all', labelKey: 'pricing.categories.all' },
+  { key: 'chat', labelKey: 'pricing.categories.chat' },
+  { key: 'vision', labelKey: 'pricing.categories.vision' },
+  { key: 'embedding', labelKey: 'pricing.categories.embedding' },
 ]
 
 export function PricingPage() {
+  const { t } = useTranslation('user')
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<'all' | ModelCategory>('all')
@@ -70,7 +72,10 @@ export function PricingPage() {
   if (pricingQuery.isLoading) {
     return (
       <>
-        <PageHeader title="模型广场" description="正在加载模型定价…" />
+        <PageHeader
+          title={t('pricing.title')}
+          description={t('pricing.loading')}
+        />
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2, 3, 4, 5].map((index) => (
             <Card key={index} className="h-[260px] animate-pulse bg-bg-card/60" />
@@ -82,7 +87,7 @@ export function PricingPage() {
   if (pricingQuery.isError) {
     return (
       <>
-        <PageHeader title="模型广场" description="无法加载模型定价" />
+        <PageHeader title={t('pricing.title')} description={t('pricing.error')} />
         <Card className="flex flex-col items-center gap-3 px-6 py-16 text-center">
           <p className="text-[13px] text-fg-secondary">
             {errorMessage(pricingQuery.error)}
@@ -92,7 +97,7 @@ export function PricingPage() {
             size="sm"
             onClick={() => void pricingQuery.refetch()}
           >
-            重试
+            {t('actions.retry')}
           </Button>
         </Card>
       </>
@@ -102,11 +107,11 @@ export function PricingPage() {
   return (
     <>
       <PageHeader
-        title="模型广场"
-        description="全部上游模型统一定价，按 1M tokens 的美元单价计费。倍率决定最终扣费额度。"
+        title={t('pricing.title')}
+        description={t('pricing.description')}
         actions={
           <Badge variant="info" size="md">
-            定价由平台实时下发
+            {t('pricing.badge')}
           </Badge>
         }
       />
@@ -117,7 +122,7 @@ export function PricingPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="搜索模型或厂商"
+            placeholder={t('pricing.searchPlaceholder')}
             className="w-[260px] pl-9"
           />
         </div>
@@ -134,12 +139,12 @@ export function PricingPage() {
                   : 'text-fg-tertiary hover:text-fg-secondary',
               )}
             >
-              {item.label}
+              {t(item.labelKey)}
             </button>
           ))}
         </div>
         <span className="ml-auto text-[12px] text-fg-tertiary">
-          {filtered.length} 个模型
+          {t('pricing.modelCount', { count: filtered.length })}
         </span>
       </div>
 
@@ -147,8 +152,8 @@ export function PricingPage() {
         <Card>
           <EmptyState
             icon={Boxes}
-            title="没有找到匹配的模型"
-            description="换个关键词，或切换到其他分类试试。"
+            title={t('pricing.empty.title')}
+            description={t('pricing.empty.description')}
             action={
               <Button
                 variant="secondary"
@@ -158,7 +163,7 @@ export function PricingPage() {
                   setCategory('all')
                 }}
               >
-                清空筛选
+                {t('pricing.empty.clear')}
               </Button>
             }
           />
@@ -178,15 +183,15 @@ export function PricingPage() {
       <Card className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4">
         <div className="flex items-center gap-2 text-[12.5px] text-fg-secondary">
           <Sparkles className="size-3.5 text-primary" />
-          计费规则
+          {t('pricing.rules.title')}
         </div>
         <p className="text-[12px] text-fg-tertiary">
-          扣费额度 = tokens × 官方单价 × 模型倍率，按请求预扣、按实际用量结算，失败全额退款。
+          {t('pricing.rules.description')}
         </p>
         <div className="ml-auto flex items-center gap-4 font-mono text-[11px] text-fg-tertiary">
           <span>1 USD = 500,000 quota</span>
           <span className="h-3 w-px bg-border" />
-          <span>UTC 日切</span>
+          <span>{t('pricing.rules.utcCutoff')}</span>
         </div>
       </Card>
     </>
@@ -200,6 +205,7 @@ function ModelCard({
   model: PricingModel
   onUse: () => void
 }) {
+  const { t } = useTranslation('user')
   const health = healthMap[model.health]
 
   return (
@@ -219,25 +225,31 @@ function ModelCard({
           <span className="flex items-center gap-1.5 text-[11px] text-fg-tertiary">
             <StatusDot tone={health.tone} />
             {model.health === 'healthy'
-              ? `${model.channels} 渠道可用`
-              : health.label}
+              ? t('pricing.channelsAvailable', { count: model.channels })
+              : t(`status.health.${model.health}`)}
           </span>
         </div>
 
         <h3 className="mt-3 text-[16px] font-semibold text-fg">{model.name}</h3>
         <p className="mt-1.5 line-clamp-2 min-h-[36px] text-[12px] leading-relaxed text-fg-secondary">
-          {model.description}
+          {t(`pricing.descriptions.${model.id}`, {
+            defaultValue: model.description,
+          })}
         </p>
 
         <div className="mt-4 grid grid-cols-2 divide-x divide-border/60 rounded-control border border-border/70 bg-bg-input/50">
           <div className="px-3 py-2.5">
-            <div className="text-[10.5px] text-fg-tertiary">输入 · 1M tokens</div>
+            <div className="text-[10.5px] text-fg-tertiary">
+              {t('pricing.inputPrice')}
+            </div>
             <div className="mt-0.5 font-mono text-[15px] tabular text-fg">
               {formatUSD(model.inputPrice)}
             </div>
           </div>
           <div className="px-3 py-2.5">
-            <div className="text-[10.5px] text-fg-tertiary">输出 · 1M tokens</div>
+            <div className="text-[10.5px] text-fg-tertiary">
+              {t('pricing.outputPrice')}
+            </div>
             <div className="mt-0.5 font-mono text-[15px] tabular text-fg">
               {model.outputPrice > 0 ? formatUSD(model.outputPrice) : '—'}
             </div>
@@ -247,11 +259,16 @@ function ModelCard({
 
       <div className="mt-auto flex items-center gap-3 border-t border-border/60 px-5 py-2.5">
         <span className="font-mono text-[11px] tabular text-fg-tertiary">
-          上下文 {model.contextK >= 1000 ? `${(model.contextK / 1000).toFixed(1)}M` : `${model.contextK}K`}
+          {t('pricing.context', {
+            value:
+              model.contextK >= 1000
+                ? `${(model.contextK / 1000).toFixed(1)}M`
+                : `${model.contextK}K`,
+          })}
         </span>
         <span className="h-3 w-px bg-border" />
         <span className="font-mono text-[11px] tabular text-fg-tertiary">
-          倍率 ×{model.ratio}
+          {t('pricing.ratio', { value: model.ratio })}
         </span>
         <Button
           variant="ghost"
@@ -259,7 +276,7 @@ function ModelCard({
           className="ml-auto h-7 px-2 text-[11.5px] text-fg-secondary group-hover:text-primary"
           onClick={onUse}
         >
-          使用
+          {t('pricing.use')}
           <ArrowUpRight className="size-3.5" />
         </Button>
       </div>
