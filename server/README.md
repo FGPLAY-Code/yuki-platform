@@ -20,7 +20,16 @@ LLM API 网关后端：下游统一 OpenAI 协议接入，上游渠道转发，�
 | 安全 | 渠道密钥 AES-256-GCM（版本化轮换）、API Key/兑换码仅存 SHA-256、响应清洗上游信息、请求体上限、IP/用户限流、维护模式 |
 | 运维 | 健康检查、优雅停机、日志保留清理、Dockerfile（distroless）、Compose + Caddy 可选 TLS |
 
-M2 才实现：Claude/Gemini/Azure 适配器、`/anthropic/v1/messages` 透传、Prometheus 指标、自动恢复策略完善、多节点与日志分区。
+## M2 已实现
+
+| 模块 | 内容 |
+|------|------|
+| 多协议上游 | 下游统一 OpenAI chat，上游支持 OpenAI / Azure / Claude / Gemini / 自定义；请求、非流式响应、SSE 流式 chunk 与 usage 全量转换 |
+| Claude 原生入口 | `POST /anthropic/v1/messages`，支持 `x-api-key` + `anthropic-version`、流式 `event:` 透传、模型名回写与统一计费 |
+| 协议探活 | 按渠道类型选择探活方式：OpenAI `GET /v1/models`、Claude/Gemini 各自 models 列表、Azure 1 token 补全 |
+| 指标 | Prometheus `/metrics` 独立回环端口：请求量、延迟直方图、Token、上游错误、活跃 SSE、TTFT、计费额度 |
+
+尚未实现（后续）：自动恢复策略完善、多节点与日志分区。
 
 ## 目录
 
@@ -89,6 +98,8 @@ node tools/smoke.mjs                  # 注册→建渠道→chat/流式/embeddi
 POST /v1/chat/completions    OpenAI 兼容，支持 stream
 POST /v1/embeddings
 GET  /v1/models
+
+POST /anthropic/v1/messages  Claude 原生协议（Anthropic SDK: x-api-key）
 ```
 
 控制面（JWT）：
@@ -174,6 +185,8 @@ Compose 会覆盖 `DATABASE_URL` / `REDIS_URL` 指向容器内服务；数据库
 - 流式响应的 `X-Yuki-Quota-Remaining` 为预扣后余额；最终余额以结算日志为准（HTTP/2 无 trailer 支持）。
 - 站点维护模式会拒绝普通用户的 `/v1/*` 请求，管理员仍可调试。
 - 生产建议关闭 `AUTO_MIGRATE`、设置强口令、Redis 密码、TLS 反代与 HSTS。
+- **Prometheus**：默认 `127.0.0.1:9090/metrics`（`METRICS_PORT`，设为 0 关闭）。包含 `yuki_relay_requests_total`、`yuki_relay_duration_seconds`、`yuki_relay_tokens_total`、`yuki_relay_upstream_errors_total`、`yuki_relay_active_streams`、`yuki_relay_ttft_seconds`、`yuki_quota_charged_total`。
+- Azure 适配器使用新版 `/openai/v1` 路径与 `api-key` 头；Claude/Gemini 的 Base URL 留空时使用官方默认地址。
 
 ## 测试
 

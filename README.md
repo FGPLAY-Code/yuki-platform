@@ -79,5 +79,6 @@ node tools/smoke.mjs
 
 ## 后续
 
-- M2：Claude/Gemini/Azure 适配器、Anthropic 透传、Playground、Prometheus、渠道恢复策略
-- M3：在线支付、日志分区、多节点、PWA
+- M2 已完成：Claude/Gemini/Azure 适配器、`/anthropic/v1/messages` 透传、协议感知探活、Prometheus 指标
+- M2 剩余：Playground、通知中心、Light 主题、渠道权重调优工具
+- M3：在线支付、日志分区、多节点、Responses API、images/audio、PWA

@@ -77,6 +77,14 @@ const typeDefaults: Record<ChannelType, string[]> = {
   custom: [],
 }
 
+const typeBaseUrls: Record<ChannelType, string> = {
+  openai: 'https://api.openai.com',
+  azure: 'https://{resource}.openai.azure.com',
+  claude: 'https://api.anthropic.com',
+  gemini: 'https://generativelanguage.googleapis.com',
+  custom: 'https://api.example.com/v1',
+}
+
 const typeBadge: Record<ChannelType, 'default' | 'info' | 'primary' | 'success' | 'warning'> = {
   openai: 'primary',
   azure: 'info',
@@ -459,7 +467,10 @@ function ChannelDialog({
   function changeType(next: ChannelType) {
     setType(next)
     setTestResult(null)
-    if (!channel) setSelectedModels(typeDefaults[next])
+    if (!channel) {
+      setSelectedModels(typeDefaults[next])
+      if (!baseUrl.trim()) setBaseUrl(typeBaseUrls[next])
+    }
   }
 
   function toggleModel(id: string) {
@@ -598,7 +609,7 @@ function ChannelDialog({
                 placeholder={
                   type === 'azure'
                     ? 'https://{resource}.openai.azure.com'
-                    : 'https://api.example.com/v1'
+                    : typeBaseUrls[type]
                 }
                 value={baseUrl}
                 onChange={(e) => {

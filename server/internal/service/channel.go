@@ -163,25 +163,18 @@ func (s *Service) SetChannelStatus(ctx context.Context, admin *model.User, id ui
 	return nil
 }
 
-// TestChannel 真实调用上游 /models 探活，并维护健康状态。
+// TestChannel 按协议真实探活上游，并维护健康状态。
 func (s *Service) TestChannel(ctx context.Context, ch *model.Channel) (*TestResult, error) {
-	if ch.Type != model.ChannelTypeOpenAI && ch.Type != model.ChannelTypeCustom {
-		return nil, apperr.Invalid("该协议类型的探活将在 M2 支持")
-	}
 	key, err := s.Cipher.Decrypt(ch.APIKeyEnc)
 	if err != nil {
 		return nil, apperr.Internal(err)
 	}
 
-	target, err := joinUpstreamURL(ch.BaseURL, "/models")
+	req, err := channelProbe(ch, string(key))
 	if err != nil {
 		return nil, apperr.Invalid("Base URL 不合法")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
-	if err != nil {
-		return nil, apperr.Invalid("Base URL 不合法")
-	}
-	req.Header.Set("Authorization", "Bearer "+string(key))
+	req = req.WithContext(ctx)
 	client := &http.Client{Timeout: 15 * time.Second}
 	start := time.Now()
 	resp, err := client.Do(req)
@@ -463,6 +456,75 @@ func joinUpstreamURL(base, path string) (string, error) {
 	}
 	joined := strings.TrimRight(u.String(), "/") + "/" + strings.TrimLeft(path, "/")
 	return joined, nil
+}
+
+// channelProbe 按渠道协议构造轻量探活请求：
+// OpenAI/Custom 走 /models；Claude/Gemini 走各自 models 列表；Azure 用 1 token 补全。
+func channelProbe(ch *model.Channel, key string) (*http.Request, error) {
+	base := strings.TrimRight(strings.TrimSpace(ch.BaseURL), "/")
+	switch ch.Type {
+	case model.ChannelTypeClaude:
+		if base == "" {
+			base = "https://api.anthropic.com"
+		}
+		target := base + "/v1/models"
+		if strings.HasSuffix(base, "/v1") {
+			target = base + "/models"
+		}
+		req, err := http.NewRequest(http.MethodGet, target, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("x-api-key", key)
+		req.Header.Set("anthropic-version", "2023-06-01")
+		return req, nil
+	case model.ChannelTypeGemini:
+		if base == "" {
+			base = "https://generativelanguage.googleapis.com"
+		}
+		if !strings.HasSuffix(base, "/v1beta") && !strings.HasSuffix(base, "/v1") {
+			base += "/v1beta"
+		}
+		req, err := http.NewRequest(http.MethodGet, base+"/models", nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("x-goog-api-key", key)
+		return req, nil
+	case model.ChannelTypeAzure:
+		if base == "" {
+			return nil, errors.New("empty azure base url")
+		}
+		if !strings.HasSuffix(base, "/openai/v1") {
+			base += "/openai/v1"
+		}
+		probeModel := strings.TrimSpace(ch.TestModel)
+		if probeModel == "" && len(ch.Models) > 0 {
+			probeModel = ch.Models[0]
+		}
+		if probeModel == "" {
+			probeModel = "gpt-4o"
+		}
+		body := fmt.Sprintf(`{"model":%q,"messages":[{"role":"user","content":"ping"}],"max_tokens":1}`, probeModel)
+		req, err := http.NewRequest(http.MethodPost, base+"/chat/completions", strings.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("api-key", key)
+		return req, nil
+	default:
+		target, err := joinUpstreamURL(ch.BaseURL, "/models")
+		if err != nil {
+			return nil, err
+		}
+		req, err := http.NewRequest(http.MethodGet, target, nil)
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Authorization", "Bearer "+key)
+		return req, nil
+	}
 }
 
 func uniqueStrings(values []string) []string {

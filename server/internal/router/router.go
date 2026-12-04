@@ -110,6 +110,16 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		v1.GET("/models", relayHandler.Models)
 	}
 
+	// Claude 原生协议入口：Anthropic SDK 用 x-api-key + anthropic-version。
+	anthropic := r.Group("/anthropic/v1",
+		middleware.TokenAuth(s),
+		middleware.UserRateLimit(s, log),
+		middleware.Maintenance(s),
+	)
+	{
+		anthropic.POST("/messages", relayHandler.AnthropicMessages)
+	}
+
 	r.NoRoute(func(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{
 			"error": gin.H{"message": "接口不存在", "type": "yuki_error", "code": "NOT_FOUND"},

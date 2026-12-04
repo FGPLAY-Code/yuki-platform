@@ -48,6 +48,125 @@ const server = http.createServer(async (req, res) => {
     return
   }
 
+  if (req.url.endsWith('/messages')) {
+    if (body.stream) {
+      res.writeHead(200, {
+        'content-type': 'text/event-stream',
+        'cache-control': 'no-cache',
+        connection: 'keep-alive',
+      })
+      const send = (event, data) => {
+        res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+      }
+      send('message_start', {
+        type: 'message_start',
+        message: {
+          id: 'msg_mock',
+          type: 'message',
+          role: 'assistant',
+          model: body.model,
+          content: [],
+          stop_reason: null,
+          usage: { input_tokens: 11, output_tokens: 1 },
+        },
+      })
+      send('content_block_start', {
+        type: 'content_block_start',
+        index: 0,
+        content_block: { type: 'text', text: '' },
+      })
+      send('content_block_delta', {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text: 'Hello ' },
+      })
+      send('content_block_delta', {
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text: 'from mock claude' },
+      })
+      send('content_block_stop', { type: 'content_block_stop', index: 0 })
+      send('message_delta', {
+        type: 'message_delta',
+        delta: { stop_reason: 'end_turn' },
+        usage: { output_tokens: 6 },
+      })
+      send('message_stop', { type: 'message_stop' })
+      res.end()
+      return
+    }
+    res.writeHead(200, { 'content-type': 'application/json' })
+    res.end(
+      JSON.stringify({
+        id: 'msg_mock',
+        type: 'message',
+        role: 'assistant',
+        model: body.model,
+        content: [{ type: 'text', text: 'Hello from mock claude' }],
+        stop_reason: 'end_turn',
+        stop_sequence: null,
+        usage: { input_tokens: 11, output_tokens: 6 },
+      }),
+    )
+    return
+  }
+
+  if (req.url.includes(':generateContent') || req.url.includes(':streamGenerateContent')) {
+    const stream = req.url.includes(':streamGenerateContent')
+    const payload = {
+      candidates: [
+        {
+          content: { role: 'model', parts: [{ text: 'Hello from mock gemini' }] },
+          finishReason: 'STOP',
+          index: 0,
+        },
+      ],
+      usageMetadata: {
+        promptTokenCount: 10,
+        candidatesTokenCount: 6,
+        totalTokenCount: 16,
+      },
+      modelVersion: body.model,
+    }
+    if (!stream) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify(payload))
+      return
+    }
+    res.writeHead(200, {
+      'content-type': 'text/event-stream',
+      'cache-control': 'no-cache',
+      connection: 'keep-alive',
+    })
+    res.write(
+      `data: ${JSON.stringify({
+        candidates: [
+          { content: { role: 'model', parts: [{ text: 'Hello ' }] }, index: 0 },
+        ],
+        modelVersion: body.model,
+      })}\n\n`,
+    )
+    res.write(
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: { role: 'model', parts: [{ text: 'from mock gemini' }] },
+            finishReason: 'STOP',
+            index: 0,
+          },
+        ],
+        usageMetadata: {
+          promptTokenCount: 10,
+          candidatesTokenCount: 6,
+          totalTokenCount: 16,
+        },
+        modelVersion: body.model,
+      })}\n\n`,
+    )
+    res.end()
+    return
+  }
+
   if (req.url.endsWith('/chat/completions')) {
     if (body.stream) {
       res.writeHead(200, {

@@ -35,6 +35,7 @@ type Config struct {
 	LogRetentionDays      int   `yaml:"log_retention_days"`
 	HealthCheckMinutes    int   `yaml:"health_check_minutes"`
 	ShutdownSeconds       int   `yaml:"shutdown_seconds"`
+	MetricsPort           int   `yaml:"metrics_port"`
 
 	RegisterEnabled   bool   `yaml:"register_enabled"`
 	RegisterGiftQuota int64  `yaml:"register_gift_quota"`
@@ -61,6 +62,7 @@ func defaults() *Config {
 		LogRetentionDays:      90,
 		HealthCheckMinutes:    5,
 		ShutdownSeconds:       30,
+		MetricsPort:           9090,
 		RegisterEnabled:       true,
 		RegisterGiftQuota:     500_000,
 		RateLimitUser:         "60/min",
@@ -169,6 +171,7 @@ func applyEnv(c *Config) {
 	integer("LOG_RETENTION_DAYS", &c.LogRetentionDays)
 	integer("HEALTH_CHECK_MINUTES", &c.HealthCheckMinutes)
 	integer("SHUTDOWN_SECONDS", &c.ShutdownSeconds)
+	integer("METRICS_PORT", &c.MetricsPort)
 
 	boolean("REGISTER_ENABLED", &c.RegisterEnabled)
 	integer64("REGISTER_GIFT_QUOTA", &c.RegisterGiftQuota)

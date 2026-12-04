@@ -138,6 +138,122 @@ check('chat stream', res.status === 200 && res.text.includes('data: [DONE]'))
 check('stream model rewritten', res.text.includes('"model":"gpt-4o"'))
 check('stream usage chunk', res.text.includes('"usage"'))
 
+// ── M2 多协议渠道：Claude / Gemini / Azure ──────────────────────────
+const extraChannels = [
+  {
+    name: `Mock Claude ${suffix}`,
+    type: 3,
+    models: ['claude-sonnet-4'],
+    testModel: 'claude-sonnet-4',
+    chatModel: 'claude-sonnet-4',
+    expect: 'Hello from mock claude',
+  },
+  {
+    name: `Mock Gemini ${suffix}`,
+    type: 4,
+    models: ['gemini-2.5-pro'],
+    testModel: 'gemini-2.5-pro',
+    chatModel: 'gemini-2.5-pro',
+    expect: 'Hello from mock gemini',
+  },
+  {
+    name: `Mock Azure ${suffix}`,
+    type: 2,
+    models: ['o4-mini'],
+    testModel: 'o4-mini',
+    chatModel: 'o4-mini',
+    expect: 'Hello from mock upstream',
+  },
+]
+for (const spec of extraChannels) {
+  res = await call('/api/admin/channel', {
+    method: 'POST',
+    token: rootAccess,
+    body: {
+      name: spec.name,
+      type: spec.type,
+      baseUrl: 'http://127.0.0.1:18081',
+      apiKey: 'mock-upstream-key',
+      models: spec.models,
+      groups: ['default'],
+      weight: 10,
+      priority: 1,
+      testModel: spec.testModel,
+    },
+  })
+  check(`create channel ${spec.name}`, res.status === 201 && res.json.keyConfigured === true)
+  spec.id = res.json?.id
+
+  res = await call(`/api/admin/channel/${spec.id}/test`, { method: 'POST', token: rootAccess })
+  check(`test channel ${spec.name}`, res.status === 200 && res.json.ok === true, `latency=${res.json?.latencyMs}ms`)
+
+  res = await call('/v1/chat/completions', {
+    method: 'POST',
+    apiKey,
+    body: { model: spec.chatModel, messages: [{ role: 'user', content: 'hello' }] },
+  })
+  check(
+    `chat via ${spec.name}`,
+    res.status === 200 &&
+      res.json?.choices?.[0]?.message?.content?.includes(spec.expect) &&
+      res.json?.model === spec.chatModel,
+  )
+
+  res = await call('/v1/chat/completions', {
+    method: 'POST',
+    apiKey,
+    body: { model: spec.chatModel, stream: true, messages: [{ role: 'user', content: 'hello' }] },
+  })
+  check(
+    `stream via ${spec.name}`,
+    res.status === 200 && res.text.includes('data: [DONE]') && res.text.includes(`"model":"${spec.chatModel}"`),
+  )
+}
+
+// Claude 原生协议入口（Anthropic SDK 形态）
+res = await call('/anthropic/v1/messages', {
+  method: 'POST',
+  apiKey,
+  body: {
+    model: 'claude-sonnet-4',
+    max_tokens: 64,
+    messages: [{ role: 'user', content: 'hello' }],
+  },
+})
+check(
+  'anthropic messages',
+  res.status === 200 &&
+    res.json?.type === 'message' &&
+    res.json?.content?.[0]?.text?.includes('mock claude') &&
+    res.json?.model === 'claude-sonnet-4',
+)
+check('anthropic usage', res.json?.usage?.input_tokens === 11 && res.json?.usage?.output_tokens === 6)
+
+res = await call('/anthropic/v1/messages', {
+  method: 'POST',
+  apiKey,
+  body: {
+    model: 'claude-sonnet-4',
+    max_tokens: 64,
+    stream: true,
+    messages: [{ role: 'user', content: 'hello' }],
+  },
+})
+check(
+  'anthropic stream',
+  res.status === 200 &&
+    res.text.includes('event: message_start') &&
+    res.text.includes('event: message_stop') &&
+    res.text.includes('"model":"claude-sonnet-4"'),
+)
+
+res = await call('/anthropic/v1/messages', {
+  method: 'POST',
+  apiKey,
+  body: { model: 'gpt-4o', max_tokens: 16, messages: [{ role: 'user', content: 'hi' }] },
+})
+check('anthropic rejects non-claude channel', res.status === 404 && res.json?.error?.code === 'MODEL_NOT_AVAILABLE')
+
 res = await call('/v1/embeddings', {
   method: 'POST',
   apiKey,
@@ -228,6 +344,12 @@ res = await call(`/api/admin/redemption/batch/${batchNo}/void`, {
   token: rootAccess,
 })
 check('void batch', res.status === 200 && res.json.voided === 1, `voided=${res.json?.voided}`)
+
+// 清理本次创建的渠道，便于重复执行。
+for (const id of [channelId, ...extraChannels.map((c) => c.id)].filter(Boolean)) {
+  res = await call(`/api/admin/channel/${id}`, { method: 'DELETE', token: rootAccess })
+  check(`cleanup channel ${id}`, res.status === 200 || res.status === 204)
+}
 
 console.log(failed === 0 ? '\nALL CHECKS PASSED' : `\n${failed} CHECK(S) FAILED`)
 process.exit(failed === 0 ? 0 : 1)

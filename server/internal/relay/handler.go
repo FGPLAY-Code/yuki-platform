@@ -19,6 +19,7 @@ import (
 
 	"yuki-platform/internal/common/apperr"
 	"yuki-platform/internal/common/authctx"
+	"yuki-platform/internal/metrics"
 	"yuki-platform/internal/middleware"
 	"yuki-platform/internal/model"
 	"yuki-platform/internal/service"
@@ -70,6 +71,17 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
 	}
+
+	requestStarted := time.Now()
+	requestStatus := "error"
+	channelType := 0
+	promptTokens, completionTokens := 0, 0
+	var chargedQuota int64
+	defer func() {
+		metrics.ObserveRequest("openai", req.Model, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
+		metrics.AddTokens("openai", req.Model, promptTokens, completionTokens)
+		metrics.AddQuota(req.Model, chargedQuota)
+	}()
 
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
 	if err != nil {
@@ -134,30 +146,29 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 			}
 			break
 		}
-		if !supportedChannel(channel.Type) {
+		if !supportsChat(channel.Type) {
 			exclude[channel.ID] = true
 			continue
 		}
-
-		upstreamBody := cloneMap(downstreamBody)
-		upstreamBody["model"] = upstreamModel
-		payload, err := json.Marshal(upstreamBody)
-		if err != nil {
-			h.failRequest(c, *hold, channel.ID, req.Model, "请求序列化失败", 0)
-			apperr.Abort(c, apperr.Internal(err))
-			return
-		}
+		channelType = channel.Type
 		key, err := h.S.DecryptChannelKey(channel)
 		if err != nil {
 			h.Log.Error("decrypt channel key failed", "err", err, "channel", channel.ID)
 			exclude[channel.ID] = true
 			continue
 		}
+		prep, err := prepareChatUpstream(channel, key, upstreamModel, downstreamBody, req.Stream, maxTokens)
+		if err != nil {
+			h.Log.Warn("build upstream request failed", "err", err, "channel", channel.ID, "type", channel.Type)
+			exclude[channel.ID] = true
+			continue
+		}
 
 		start := time.Now()
-		resp, err := h.doUpstream(c.Request.Context(), channel, "/chat/completions", key, payload, req.Stream, requestID)
+		resp, err := h.doUpstream(c.Request.Context(), prep, req.Stream, requestID)
 		if err != nil {
 			h.Log.Warn("upstream request failed", "err", err, "channel", channel.ID, "attempt", attempt)
+			metrics.IncUpstreamError(channel.Type, "connect")
 			exclude[channel.ID] = true
 			if attempt < attempts {
 				if !sleepCtx(c.Request.Context(), backoff(attempt)) {
@@ -174,6 +185,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
 			_ = resp.Body.Close()
 			status := resp.StatusCode
+			metrics.IncUpstreamErrorCode(channel.Type, status)
 			retryable := status >= 500 || status == 429 || status == 401 || status == 403 || status == 404
 			if retryable && attempt < attempts {
 				exclude[channel.ID] = true
@@ -194,7 +206,10 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 
 		if req.Stream {
 			c.Header("X-Yuki-Quota-Remaining", fmt.Sprintf("%d", remaining))
-			h.streamResponse(c, resp, *hold, channel.ID, req.Model, pricing, promptEstimate, start)
+			result := h.streamResponse(c, resp, *hold, channel.ID, channel.Type, req.Model, pricing, promptEstimate, start)
+			requestStatus = result.Status
+			promptTokens, completionTokens = result.PromptTokens, result.CompletionTokens
+			chargedQuota = result.Quota
 			return
 		}
 
@@ -209,19 +224,19 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 
 		var usage Usage
 		var content string
-		_ = json.Unmarshal(respBody, &usage)
-		var parsed upstreamChunk
-		if err := json.Unmarshal(respBody, &parsed); err == nil && len(parsed.Choices) > 0 {
-			content = parsed.Choices[0].Message.Content
-			if parsed.Usage != nil {
-				usage = *parsed.Usage
-			}
+		normalized, parsedUsage, parsedContent, convErr := normalizeChatResponse(channel.Type, respBody, req.Model)
+		if convErr != nil {
+			latency := int(time.Since(start).Milliseconds())
+			h.failRequest(c, *hold, channel.ID, req.Model, "上游响应解析失败", latency)
+			apperr.Abort(c, apperr.E(502, apperr.CodeUpstreamError, "上游响应格式不受支持"))
+			return
 		}
-		promptTokens := usage.PromptTokens
+		respBody, usage, content = normalized, parsedUsage, parsedContent
+		promptTokens = usage.PromptTokens
 		if promptTokens <= 0 {
 			promptTokens = promptEstimate
 		}
-		completionTokens := usage.CompletionTokens
+		completionTokens = usage.CompletionTokens
 		usageSource := "upstream"
 		if completionTokens <= 0 {
 			completionTokens = estimateTextTokens(content)
@@ -229,11 +244,6 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		}
 		actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
 		latency := int(time.Since(start).Milliseconds())
-
-		// 隐藏上游模型名。
-		if updated := rewriteModel(respBody, req.Model); updated != nil {
-			respBody = updated
-		}
 
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
@@ -250,7 +260,8 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 			apperr.Abort(c, apperr.Internal(settleErr))
 			return
 		}
-		_ = charged
+		chargedQuota = charged
+		requestStatus = "ok"
 		c.Header("X-Yuki-Quota-Remaining", fmt.Sprintf("%d", finalRemaining))
 		c.Data(http.StatusOK, "application/json; charset=utf-8", respBody)
 		return
@@ -280,6 +291,16 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
 	}
+	requestStarted := time.Now()
+	requestStatus := "error"
+	channelType := 0
+	promptTokens := 0
+	var chargedQuota int64
+	defer func() {
+		metrics.ObserveRequest("embeddings", req.Model, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
+		metrics.AddTokens("embeddings", req.Model, promptTokens, 0)
+		metrics.AddQuota(req.Model, chargedQuota)
+	}()
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
 	if err != nil {
 		apperr.Abort(c, err)
@@ -314,20 +335,25 @@ func (h *Handler) Embeddings(c *gin.Context) {
 			}
 			break
 		}
-		if !supportedChannel(channel.Type) {
+		if !supportsEmbeddings(channel.Type) {
 			exclude[channel.ID] = true
 			continue
 		}
-		payload["model"] = upstreamModel
-		encoded, _ := json.Marshal(payload)
+		channelType = channel.Type
 		key, err := h.S.DecryptChannelKey(channel)
 		if err != nil {
 			exclude[channel.ID] = true
 			continue
 		}
-		start := time.Now()
-		resp, err := h.doUpstream(c.Request.Context(), channel, "/embeddings", key, encoded, false, requestID)
+		prep, err := prepareEmbeddingUpstream(channel, key, upstreamModel, payload)
 		if err != nil {
+			exclude[channel.ID] = true
+			continue
+		}
+		start := time.Now()
+		resp, err := h.doUpstream(c.Request.Context(), prep, false, requestID)
+		if err != nil {
+			metrics.IncUpstreamError(channel.Type, "connect")
 			exclude[channel.ID] = true
 			if attempt < attempts {
 				if !sleepCtx(c.Request.Context(), backoff(attempt)) {
@@ -340,6 +366,7 @@ func (h *Handler) Embeddings(c *gin.Context) {
 			return
 		}
 		if resp.StatusCode >= 400 {
+			metrics.IncUpstreamErrorCode(channel.Type, resp.StatusCode)
 			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
 			_ = resp.Body.Close()
 			if (resp.StatusCode >= 500 || resp.StatusCode == 429) && attempt < attempts {
@@ -363,7 +390,7 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		}
 		var usage Usage
 		_ = json.Unmarshal(respBody, &usage)
-		promptTokens := usage.PromptTokens
+		promptTokens = usage.PromptTokens
 		if promptTokens <= 0 {
 			promptTokens = promptEstimate
 		}
@@ -374,7 +401,7 @@ func (h *Handler) Embeddings(c *gin.Context) {
 			respBody = updated
 		}
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		_, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
+		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
 			Hold: *hold, ActualQuota: actual,
 			PromptTokens: promptTokens, ChannelID: channel.ID,
 			ModelName: req.Model, RequestID: requestID, IP: c.ClientIP(),
@@ -387,6 +414,8 @@ func (h *Handler) Embeddings(c *gin.Context) {
 			apperr.Abort(c, apperr.Internal(settleErr))
 			return
 		}
+		chargedQuota = charged
+		requestStatus = "ok"
 		c.Header("X-Yuki-Quota-Remaining", fmt.Sprintf("%d", finalRemaining))
 		c.Data(http.StatusOK, "application/json; charset=utf-8", respBody)
 		return
@@ -420,21 +449,22 @@ func (h *Handler) Models(c *gin.Context) {
 // ── 内部辅助 ─────────────────────────────────────────────
 
 func supportedChannel(t int) bool {
-	return t == model.ChannelTypeOpenAI || t == model.ChannelTypeCustom
+	return supportsChat(t)
 }
 
-func (h *Handler) doUpstream(ctx context.Context, ch *model.Channel, endpoint, key string, payload []byte, stream bool, requestID string) (*http.Response, error) {
-	target, err := upstreamURL(ch.BaseURL, endpoint)
-	if err != nil {
-		return nil, err
+func (h *Handler) doUpstream(ctx context.Context, prep *upstreamRequest, stream bool, requestID string) (*http.Response, error) {
+	if prep == nil || strings.TrimSpace(prep.URL) == "" {
+		return nil, errors.New("empty upstream url")
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, target, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, prep.URL, bytes.NewReader(prep.Body))
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+key)
 	req.Header.Set("User-Agent", "Yuki/0.1")
+	for key, value := range prep.Headers {
+		req.Header.Set(key, value)
+	}
 	if stream {
 		req.Header.Set("Accept", "text/event-stream")
 	} else {
@@ -446,18 +476,28 @@ func (h *Handler) doUpstream(ctx context.Context, ch *model.Channel, endpoint, k
 	return h.client.Do(req)
 }
 
+type streamResult struct {
+	Status           string
+	PromptTokens     int
+	CompletionTokens int
+	Quota            int64
+}
+
 func (h *Handler) streamResponse(
 	c *gin.Context,
 	resp *http.Response,
 	hold store.Hold,
 	channelID uint64,
+	channelType int,
 	downstreamModel string,
 	pricing *model.ModelPricing,
 	promptEstimate int,
 	start time.Time,
-) {
+) streamResult {
 	defer resp.Body.Close()
 	requestID := middleware.RequestIDFrom(c)
+	metrics.StreamStarted()
+	defer metrics.StreamFinished()
 
 	c.Header("Content-Type", "text/event-stream; charset=utf-8")
 	c.Header("Cache-Control", "no-cache")
@@ -468,51 +508,42 @@ func (h *Handler) streamResponse(
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {
 		c.Writer.WriteHeader(http.StatusInternalServerError)
-		return
+		return streamResult{Status: "error"}
 	}
 
-	source := io.Reader(resp.Body)
-	reader := bufio.NewReader(source)
-	var usage Usage
-	var completionBuf strings.Builder
+	reader := bufio.NewReader(resp.Body)
+	translator := newStreamTranslator(channelType, downstreamModel)
 	streamErr := ""
 	wroteAny := false
 
+	writeChunk := func(chunk []byte) {
+		if len(chunk) == 0 {
+			return
+		}
+		if !wroteAny {
+			metrics.ObserveTTFT("openai", time.Since(start))
+		}
+		_, _ = c.Writer.WriteString("data: " + string(chunk) + "\n\n")
+		flusher.Flush()
+		wroteAny = true
+	}
+
+loop:
 	for {
 		line, err := reader.ReadString('\n')
 		if len(line) > 0 {
 			trimmed := strings.TrimRight(line, "\r\n")
 			if strings.HasPrefix(trimmed, "data:") {
 				payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
-				if payload == "[DONE]" {
-					_, _ = c.Writer.WriteString("data: [DONE]\n\n")
-					flusher.Flush()
-					wroteAny = true
-				} else if payload != "" {
-					var obj map[string]any
-					if json.Unmarshal([]byte(payload), &obj) == nil {
-						var chunk upstreamChunk
-						_ = json.Unmarshal([]byte(payload), &chunk)
-						if chunk.Usage != nil {
-							usage = *chunk.Usage
-						}
-						for _, choice := range chunk.Choices {
-							completionBuf.WriteString(choice.Delta.Content)
-							completionBuf.WriteString(choice.Delta.ReasoningContent)
-						}
-						obj["model"] = downstreamModel
-						if encoded, err := json.Marshal(obj); err == nil {
-							_, _ = c.Writer.WriteString("data: " + string(encoded) + "\n\n")
-							flusher.Flush()
-							wroteAny = true
-						}
-					} else {
-						_, _ = c.Writer.WriteString(line)
-						flusher.Flush()
+				if payload != "" {
+					chunks, terminal := translator.Translate([]byte(payload))
+					for _, chunk := range chunks {
+						writeChunk(chunk)
+					}
+					if terminal {
+						break loop
 					}
 				}
-			} else if trimmed == "" {
-				// 保留 SSE 事件分隔空行
 			} else if strings.HasPrefix(trimmed, ":") {
 				_, _ = c.Writer.WriteString(trimmed + "\n")
 				flusher.Flush()
@@ -526,7 +557,15 @@ func (h *Handler) streamResponse(
 		}
 	}
 
+	for _, chunk := range translator.Final() {
+		writeChunk(chunk)
+	}
+	_, _ = c.Writer.WriteString("data: [DONE]\n\n")
+	flusher.Flush()
+	wroteAny = true
+
 	latency := int(time.Since(start).Milliseconds())
+	usage := translator.Usage()
 	promptTokens := usage.PromptTokens
 	if promptTokens <= 0 {
 		promptTokens = promptEstimate
@@ -534,7 +573,7 @@ func (h *Handler) streamResponse(
 	completionTokens := usage.CompletionTokens
 	usageSource := "upstream"
 	if completionTokens <= 0 {
-		completionTokens = estimateTextTokens(completionBuf.String())
+		completionTokens = estimateTextTokens(translator.Content())
 		usageSource = "estimated"
 	}
 
@@ -543,7 +582,7 @@ func (h *Handler) streamResponse(
 
 	if !wroteAny && streamErr != "" {
 		h.failRequest(c, hold, channelID, downstreamModel, "流式上游中断："+streamErr, latency)
-		return
+		return streamResult{Status: "error", PromptTokens: promptTokens, CompletionTokens: completionTokens}
 	}
 	if clientGone(c) {
 		// 客户端断开：按已产生的用量结算，避免继续向上游拉流。
@@ -560,10 +599,14 @@ func (h *Handler) streamResponse(
 	if settleErr != nil {
 		h.Log.Error("settle stream failed", "err", settleErr, "request_id", requestID)
 		h.failRequest(c, hold, channelID, downstreamModel, "结算失败", latency)
-		return
+		return streamResult{Status: "error", PromptTokens: promptTokens, CompletionTokens: completionTokens}
 	}
 	if streamErr != "" {
 		h.Log.Warn("stream ended abnormally", "request_id", requestID, "err", streamErr)
+	}
+	return streamResult{
+		Status: "ok", PromptTokens: promptTokens,
+		CompletionTokens: completionTokens, Quota: actual,
 	}
 }
 

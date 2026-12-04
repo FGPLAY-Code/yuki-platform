@@ -16,6 +16,7 @@ import (
 	"yuki-platform/internal/common/crypto"
 	"yuki-platform/internal/common/logger"
 	"yuki-platform/internal/config"
+	"yuki-platform/internal/metrics"
 	"yuki-platform/internal/model"
 	"yuki-platform/internal/router"
 	"yuki-platform/internal/scheduler"
@@ -124,12 +125,31 @@ func run() error {
 		MaxHeaderBytes:    1 << 20,
 	}
 
+	// Prometheus 指标走独立回环端口，避免随业务域名暴露。
+	var metricsServer *http.Server
+	if cfg.MetricsPort > 0 {
+		metricsServer = &http.Server{
+			Addr:              fmt.Sprintf("127.0.0.1:%d", cfg.MetricsPort),
+			Handler:           metrics.Handler(),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			log.Info("metrics listening", "addr", metricsServer.Addr)
+			if err := metricsServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error("metrics server failed", "err", err)
+			}
+		}()
+	}
+
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(),
 			time.Duration(cfg.ShutdownSeconds)*time.Second)
 		defer cancel()
 		log.Info("shutting down")
+		if metricsServer != nil {
+			_ = metricsServer.Shutdown(shutdownCtx)
+		}
 		if err := server.Shutdown(shutdownCtx); err != nil {
 			log.Error("graceful shutdown failed", "err", err)
 			_ = server.Close()
