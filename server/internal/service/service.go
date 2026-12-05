@@ -138,10 +138,10 @@ func (s *Service) seedPricing() error {
 		return nil
 	}
 	rows := []model.ModelPricing{
-		// Groq 免费模型；上游成本为 0，这里倍率设为 0（每次调用按最低 1 quota 计）。
-		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		// Groq 免费模型；按 1 USD = 7.2 CNY 折算为平台倍率。
+		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0.0833, CompletionRatio: 4.1667, Enabled: true},
+		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0.0104, CompletionRatio: 4, Enabled: true},
+		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0.0278, CompletionRatio: 2.5, Enabled: true},
 		// HCN Sec 聚合上游（测试期倍率 0，可在计价管理中调整）。
 		{ModelName: "DeepSeek-V4.1-Flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 		{ModelName: "glm-5.3", ModelRatio: 0, CompletionRatio: 0, Enabled: true},

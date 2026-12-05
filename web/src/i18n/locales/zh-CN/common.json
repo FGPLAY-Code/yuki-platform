@@ -191,9 +191,9 @@
       "deepseek-v3": "中文与代码场景的高性价比开源模型。",
       "text-embedding-3-large": "3072 维向量，检索与聚类场景。",
       "default": "通过 Yuki 统一 OpenAI 兼容协议接入的上游模型。",
-      "groqQwen": "Groq 免费 Qwen 多模态模型，128K（131,072 tokens）上下文，适合图文与长文档。",
-      "groqOss20b": "OpenAI 开源小模型，Groq 免费推理，响应快、适合日常任务。",
-      "groqOss120b": "OpenAI 开源大模型，免费额度下适合复杂推理与代码任务。"
+      "groqQwen": "Groq 上的 Qwen 多模态模型，128K（131,072 tokens）上下文，适合图文与长文档。",
+      "groqOss20b": "OpenAI 开源小模型，Groq 推理，响应快、适合日常任务。",
+      "groqOss120b": "OpenAI 开源大模型，适合复杂推理与代码任务。"
     }
   }
 }
