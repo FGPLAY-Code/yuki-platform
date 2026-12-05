@@ -199,7 +199,7 @@ export function DashboardPage() {
               <span className="font-mono text-[10.5px] text-fg-tertiary">curl</span>
               <CopyButton value={curlSnippet} label={t('dashboard.quickStart.copyCode')} />
             </div>
-            <pre className="overflow-x-auto p-3.5 font-mono text-[10.5px] leading-relaxed text-fg-secondary">
+            <pre className="whitespace-pre-wrap break-all p-3.5 font-mono text-[10.5px] leading-relaxed text-fg-secondary">
               {curlSnippet}
             </pre>
           </div>
