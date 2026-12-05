@@ -79,10 +79,11 @@
     },
     "tokenShare": {
       "title": "Spend by key",
-      "description": "Month-to-date spend across API keys and Playground.",
+      "description": "Month-to-date spend across API keys.",
       "tokens": "{{value}} tokens MTD",
       "requests": "{{value}} calls",
-      "empty": "No spend recorded this month."
+      "empty": "No spend recorded this month.",
+      "console": "Console"
     },
     "quickStart": {
       "eyebrow": "Quick start",

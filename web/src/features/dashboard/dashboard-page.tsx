@@ -458,7 +458,9 @@ export function DashboardPage() {
               >
                 <KeyRound className="size-3.5 shrink-0 text-fg-tertiary" />
                 <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-secondary">
-                  {item.name}
+                  {item.name === 'Console'
+                    ? t('dashboard.tokenShare.console')
+                    : item.name}
                 </span>
                 <span className="font-mono text-[11px] tabular text-fg-tertiary">
                   {t('dashboard.tokenShare.requests', { value: item.requests })}

@@ -97,7 +97,7 @@ func (s *Service) Dashboard(ctx context.Context, userID uint64) (*UserDashboard,
 	}
 	if err := s.DB.WithContext(ctx).Raw(`
 		SELECT l.token_id AS token_id,
-		       COALESCE(t.name, CASE WHEN l.token_id = 0 THEN 'Playground' ELSE 'API Key' END) AS name,
+		       COALESCE(t.name, CASE WHEN l.token_id = 0 THEN 'Console' ELSE 'API Key' END) AS name,
 		       COALESCE(SUM(CASE WHEN l.status = 1 THEN l.quota ELSE 0 END), 0)::bigint AS spend,
 		       COUNT(*)::bigint AS requests
 		FROM logs l LEFT JOIN tokens t ON t.id = l.token_id

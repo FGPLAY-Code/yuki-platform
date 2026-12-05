@@ -79,10 +79,11 @@
     },
     "tokenShare": {
       "title": "按密钥消费",
-      "description": "本月各 API Key 与 Playground 的消费分布。",
+      "description": "本月各 API Key 的消费分布。",
       "tokens": "本月 {{value}} tokens",
       "requests": "{{value}} 次",
-      "empty": "本月还没有消费记录。"
+      "empty": "本月还没有消费记录。",
+      "console": "控制台"
     },
     "quickStart": {
       "eyebrow": "快速接入",
