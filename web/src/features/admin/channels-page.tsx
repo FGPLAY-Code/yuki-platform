@@ -109,11 +109,18 @@ export function AdminChannelsPage() {
   const [editing, setEditing] = useState<Channel | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [applying, setApplying] = useState(false)
 
   const channelsQuery = useQuery({
     queryKey: ['admin', 'channels'],
     queryFn: endpoints.adminChannels,
   })
+  const suggestionsQuery = useQuery({
+    queryKey: ['admin', 'channel-suggestions'],
+    queryFn: endpoints.adminChannelSuggestions,
+    staleTime: 60_000,
+  })
+  const suggestions = suggestionsQuery.data?.items ?? []
   const pricingQuery = useQuery({
     queryKey: ['admin', 'pricing'],
     queryFn: endpoints.adminPricing,
@@ -151,6 +158,22 @@ export function AdminChannelsPage() {
       toast.error(errorMessage(error))
     } finally {
       setTestingId(null)
+    }
+  }
+
+  async function applySuggestions() {
+    setApplying(true)
+    try {
+      const result = await endpoints.adminApplyChannelSuggestions()
+      toast.success(t('channels.suggestions.applied', { count: result.applied }))
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'channel-suggestions'] }),
+      ])
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setApplying(false)
     }
   }
 
@@ -238,6 +261,51 @@ export function AdminChannelsPage() {
           {t('channels.summary.autoProbe')}
         </span>
       </div>
+
+      {suggestions.length > 0 && (
+        <Card className="mb-4 border-primary/25 p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 className="text-[13.5px] font-medium text-fg">
+                {t('channels.suggestions.title')}
+              </h3>
+              <p className="mt-0.5 text-[11.5px] text-fg-tertiary">
+                {t('channels.suggestions.description')}
+              </p>
+            </div>
+            <Button variant="secondary" size="sm" onClick={() => void applySuggestions()} disabled={applying}>
+              {applying ? <Loader2 className="animate-spin" /> : <Zap />}
+              {t('channels.suggestions.apply')}
+            </Button>
+          </div>
+          <div className="mt-3 space-y-2">
+            {suggestions.map((item) => (
+              <div
+                key={item.channelId}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control border border-border/60 px-3 py-2 text-[12px]"
+              >
+                <span className="min-w-[120px] flex-1 truncate font-medium text-fg">
+                  {item.name}
+                </span>
+                <span className="font-mono text-fg-tertiary">
+                  {t('channels.suggestions.weight', {
+                    from: item.currentWeight,
+                    to: item.suggestedWeight,
+                  })}
+                </span>
+                <span className="text-fg-tertiary">{item.reason}</span>
+                <span className="ml-auto font-mono text-[11px] text-fg-tertiary">
+                  {t('channels.suggestions.stats', {
+                    requests: item.requests,
+                    error: item.errorRate.toFixed(1),
+                    latency: item.avgLatencyMs,
+                  })}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card className="overflow-hidden">
         <Table>

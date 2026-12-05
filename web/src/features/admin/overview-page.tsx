@@ -50,11 +50,13 @@ export function AdminOverviewPage() {
     queryKey: ['admin', 'stats'],
     queryFn: endpoints.adminStats,
     staleTime: 30_000,
+    refetchInterval: 15_000,
   })
   const channelsQuery = useQuery({
     queryKey: ['admin', 'channels'],
     queryFn: endpoints.adminChannels,
     staleTime: 30_000,
+    refetchInterval: 15_000,
   })
   const usersQuery = useQuery({
     queryKey: ['admin', 'users', 'recent'],

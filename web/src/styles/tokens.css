@@ -68,6 +68,43 @@
   --border-highlight: rgba(255, 255, 255, 0.06);
 }
 
+/* Light 主题只覆盖 token，组件零改动。 */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg-base: #f6f4fa;
+  --color-bg-layer: #efecf5;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-bg-input: #f3f0f8;
+  --color-border: #ded9e8;
+  --color-border-strong: #c9c2d8;
+  --color-fg: #241f2e;
+  --color-fg-secondary: #5f5871;
+  --color-fg-tertiary: #6b6479;
+  --color-primary: #7c63c7;
+  --color-primary-hover: #6d55b8;
+  --color-primary-active: #5e48a5;
+  --color-primary-fg: #ffffff;
+  --color-primary-subtle: rgba(124, 99, 199, 0.12);
+  --color-accent: #c2607c;
+  --color-accent-subtle: rgba(194, 96, 124, 0.12);
+  --color-info: #3b7ec4;
+  --color-info-subtle: rgba(59, 126, 196, 0.12);
+  --color-success: #2f9e68;
+  --color-success-subtle: rgba(47, 158, 104, 0.12);
+  --color-warning: #a87317;
+  --color-warning-subtle: rgba(168, 115, 23, 0.12);
+  --color-danger: #c94a5f;
+  --color-danger-hover: #b83e53;
+  --color-danger-active: #a83448;
+  --color-danger-fg: #ffffff;
+  --color-danger-subtle: rgba(201, 74, 95, 0.12);
+  --acrylic: rgba(255, 255, 255, 0.8);
+  --border-highlight: rgba(255, 255, 255, 0.9);
+  --shadow-flyout: 0 8px 24px rgba(30, 20, 60, 0.12), 0 2px 6px rgba(30, 20, 60, 0.08);
+  --shadow-card: 0 1px 2px rgba(30, 20, 60, 0.06);
+}
+
 @keyframes overlay-in {
   from {
     opacity: 0;

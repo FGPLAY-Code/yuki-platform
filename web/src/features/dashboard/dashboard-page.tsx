@@ -376,6 +376,49 @@ export function DashboardPage() {
         </SectionCard>
       </div>
 
+      <Card className="mt-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[15px] font-semibold text-fg">
+              {t('dashboard.tokenShare.title')}
+            </h3>
+            <p className="mt-0.5 text-[12.5px] text-fg-secondary">
+              {t('dashboard.tokenShare.description')}
+            </p>
+          </div>
+          <span className="rounded-tag border border-white/[0.06] bg-white/[0.04] px-2 py-1 font-mono text-[11px] text-fg-tertiary">
+            {t('dashboard.tokenShare.tokens', {
+              value: data.totalTokens ?? 0,
+            })}
+          </span>
+        </div>
+        {!data.tokenShare || data.tokenShare.length === 0 ? (
+          <div className="py-8 text-center text-[12.5px] text-fg-tertiary">
+            {t('dashboard.tokenShare.empty')}
+          </div>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {data.tokenShare.map((item) => (
+              <div
+                key={`${item.tokenId}-${item.name}`}
+                className="flex items-center gap-3 rounded-control border border-border/60 px-3 py-2"
+              >
+                <KeyRound className="size-3.5 shrink-0 text-fg-tertiary" />
+                <span className="min-w-0 flex-1 truncate text-[12.5px] text-fg-secondary">
+                  {item.name}
+                </span>
+                <span className="font-mono text-[11px] tabular text-fg-tertiary">
+                  {t('dashboard.tokenShare.requests', { value: item.requests })}
+                </span>
+                <span className="w-20 text-right font-mono text-[12px] tabular text-fg">
+                  {formatQuota(item.spend)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
       <Card className="mt-4 overflow-hidden">
         <div className="flex items-center justify-between px-5 pb-3 pt-5">
           <div>

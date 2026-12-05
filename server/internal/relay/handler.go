@@ -206,7 +206,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 
 		if req.Stream {
 			c.Header("X-Yuki-Quota-Remaining", fmt.Sprintf("%d", remaining))
-			result := h.streamResponse(c, resp, *hold, channel.ID, channel.Type, req.Model, pricing, promptEstimate, start)
+			result := h.streamResponse(c, resp, *hold, channel.ID, channel.Type, "openai", req.Model, pricing, promptEstimate, start)
 			requestStatus = result.Status
 			promptTokens, completionTokens = result.PromptTokens, result.CompletionTokens
 			chargedQuota = result.Quota
@@ -489,6 +489,7 @@ func (h *Handler) streamResponse(
 	hold store.Hold,
 	channelID uint64,
 	channelType int,
+	protocol string,
 	downstreamModel string,
 	pricing *model.ModelPricing,
 	promptEstimate int,
@@ -521,7 +522,7 @@ func (h *Handler) streamResponse(
 			return
 		}
 		if !wroteAny {
-			metrics.ObserveTTFT("openai", time.Since(start))
+			metrics.ObserveTTFT(protocol, time.Since(start))
 		}
 		_, _ = c.Writer.WriteString("data: " + string(chunk) + "\n\n")
 		flusher.Flush()

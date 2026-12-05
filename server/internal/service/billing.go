@@ -160,26 +160,29 @@ func (s *Service) PreDeduct(ctx context.Context, userID, tokenID uint64, estimat
 		}
 
 		var token model.Token
-		if err := tx.Select("id", "user_id", "unlimited_quota").First(&token, tokenID).Error; err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
+		// tokenID=0 表示登录态 Playground：只扣用户额度，不绑定 API Key。
+		if tokenID > 0 {
+			if err := tx.Select("id", "user_id", "unlimited_quota").First(&token, tokenID).Error; err != nil {
+				if errors.Is(err, gorm.ErrRecordNotFound) {
+					return apperr.E(401, apperr.CodeInvalidAPIKey, "API Key 无效")
+				}
+				return err
+			}
+			if token.UserID != userID {
 				return apperr.E(401, apperr.CodeInvalidAPIKey, "API Key 无效")
 			}
-			return err
-		}
-		if token.UserID != userID {
-			return apperr.E(401, apperr.CodeInvalidAPIKey, "API Key 无效")
-		}
-		if !token.UnlimitedQuota {
-			res := tx.Exec(
-				`UPDATE tokens SET remain_quota = remain_quota - ?, updated_at = now()
-				 WHERE id = ? AND unlimited_quota = false AND remain_quota >= ?`,
-				estimate, tokenID, estimate,
-			)
-			if res.Error != nil {
-				return res.Error
-			}
-			if res.RowsAffected == 0 {
-				return apperr.Quota("该 API Key 的额度不足")
+			if !token.UnlimitedQuota {
+				res := tx.Exec(
+					`UPDATE tokens SET remain_quota = remain_quota - ?, updated_at = now()
+					 WHERE id = ? AND unlimited_quota = false AND remain_quota >= ?`,
+					estimate, tokenID, estimate,
+				)
+				if res.Error != nil {
+					return res.Error
+				}
+				if res.RowsAffected == 0 {
+					return apperr.Quota("该 API Key 的额度不足")
+				}
 			}
 		}
 		return nil

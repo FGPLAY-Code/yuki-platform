@@ -5,6 +5,7 @@ import type {
   BackendBatch,
   BackendChannel,
   BackendDashboard,
+  BackendChannelSuggestion,
   BackendLog,
   BackendModelAvailability,
   BackendPricing,
@@ -110,6 +111,14 @@ export const endpoints = {
 
   adminChannels: () =>
     request<{ items: BackendChannel[] }>('/admin/channel'),
+  adminChannelSuggestions: () =>
+    request<{ items: BackendChannelSuggestion[] }>(
+      '/admin/channel/suggestions',
+    ),
+  adminApplyChannelSuggestions: () =>
+    request<{ applied: number }>('/admin/channel/suggestions/apply', {
+      method: 'POST',
+    }),
   adminCreateChannel: (input: ChannelPayload) =>
     request<BackendChannel>('/admin/channel', { method: 'POST', json: input }),
   adminUpdateChannel: (id: number, input: ChannelPayload) =>

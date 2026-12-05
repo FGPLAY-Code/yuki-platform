@@ -1,10 +1,18 @@
 import * as React from 'react'
-import { cn } from '@/lib/utils'
+import { cn, trackReveal } from '@/lib/utils'
 
-export function Card({ className, ...props }: React.ComponentProps<'div'>) {
+export function Card({
+  className,
+  onPointerMove,
+  ...props
+}: React.ComponentProps<'div'>) {
   return (
     <div
-      className={cn('surface-card rounded-card', className)}
+      className={cn('surface-card rounded-card reveal', className)}
+      onPointerMove={(event) => {
+        trackReveal(event)
+        onPointerMove?.(event)
+      }}
       {...props}
     />
   )

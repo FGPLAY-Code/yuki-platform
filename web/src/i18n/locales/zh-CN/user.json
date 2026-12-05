@@ -76,6 +76,13 @@
       "spend": "消费",
       "status": "状态",
       "latency": "延迟"
+    },
+    "tokenShare": {
+      "title": "按密钥消费",
+      "description": "本月各 API Key 与 Playground 的消费分布。",
+      "tokens": "本月 {{value}} tokens",
+      "requests": "{{value}} 次",
+      "empty": "本月还没有消费记录。"
     }
   },
   "keys": {
@@ -418,9 +425,9 @@
       },
       "theme": {
         "title": "主题",
-        "description": "Light 主题以 token 覆盖组实现，M2 上线",
+        "description": "在深色与浅色外观之间切换，偏好保存在本机",
         "dark": "深色（默认）",
-        "light": "浅色 · M2"
+        "light": "浅色"
       },
       "notifications": {
         "title": "通知",
@@ -443,6 +450,35 @@
       "description": "当前会话的刷新令牌将被吊销，你需要重新登录才能继续使用控制台。",
       "confirm": "确认退出",
       "success": "已退出登录"
+    }
+  },
+  "playground": {
+    "title": "Playground",
+    "description": "用登录额度直接调试多协议模型，支持流式输出与参数调整。",
+    "eyebrow": "在线调试",
+    "clear": "清空对话",
+    "empty": {
+      "title": "开始一次调试",
+      "description": "选择模型，输入提示词，验证多协议转发效果。"
+    },
+    "inputPlaceholder": "输入消息，Ctrl/⌘ + Enter 发送…",
+    "sendHint": "Ctrl/⌘ + Enter 发送",
+    "usage": "输入 {{prompt}} · 输出 {{completion}} tokens",
+    "stop": "停止",
+    "send": "发送",
+    "model": "模型",
+    "modelPlaceholder": "选择模型",
+    "system": "System Prompt",
+    "systemPlaceholder": "可选：设定模型角色与行为",
+    "temperature": "Temperature",
+    "maxTokens": "Max Tokens",
+    "stream": "流式输出",
+    "streamHint": "SSE 逐字返回",
+    "billing": "计费",
+    "billingHint": "使用当前登录账号的额度，按实际 token 结算，不消耗 API Key 限额。",
+    "toast": {
+      "done": "调试完成",
+      "stopped": "已停止生成"
     }
   }
 }

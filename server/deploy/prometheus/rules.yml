@@ -1,0 +1,56 @@
+# Yuki Platform Prometheus 告警规则示例。
+# 指标来自 127.0.0.1:9090/metrics（METRICS_PORT）。
+groups:
+  - name: yuki-platform.relay
+    rules:
+      - alert: YukiUpstreamErrorRateHigh
+        expr: |
+          sum(rate(yuki_relay_requests_total{status="error"}[5m]))
+          /
+          clamp_min(sum(rate(yuki_relay_requests_total[5m])), 0.001)
+          > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Relay error rate above 5%
+          description: 5xx/上游失败占比连续 10 分钟超过 5%。
+
+      - alert: YukiUpstreamConnectErrors
+        expr: sum by (channel_type) (rate(yuki_relay_upstream_errors_total{code="connect"}[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Upstream connect failures on {{ $labels.channel_type }}
+          description: 该协议类型渠道连接失败持续出现，检查网络或渠道配置。
+
+      - alert: YukiRelayLatencyP95High
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(yuki_relay_duration_seconds_bucket[5m]))
+          ) > 30
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Relay P95 latency above 30s
+          description: 端到端 P95 延迟连续 10 分钟高于 30 秒。
+
+      - alert: YukiStreamsStuck
+        expr: yuki_relay_active_streams > 200
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: Many active SSE streams
+          description: 活跃流式连接超过 200 且持续 15 分钟，检查上游是否挂起。
+
+      - alert: YukiQuotaChargedSpike
+        expr: sum(rate(yuki_quota_charged_total[5m])) > 5e6
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: Quota burn rate spike
+          description: 全局额度消耗速率异常升高（约 10 USD/min），排查刷量或异常调用。

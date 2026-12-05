@@ -7,6 +7,7 @@ import {
   Network,
   ScrollText,
   SlidersHorizontal,
+  Sparkles,
   Tags,
   Ticket,
   Users,
@@ -26,6 +27,7 @@ export const navGroups: { key: 'console' | 'management'; items: NavItem[] }[] = 
     key: 'console',
     items: [
       { key: 'dashboard', to: '/dashboard', icon: LayoutDashboard },
+      { key: 'playground', to: '/playground', icon: Sparkles },
       { key: 'keys', to: '/keys', icon: KeyRound },
       { key: 'logs', to: '/logs', icon: ScrollText },
       { key: 'pricing', to: '/pricing', icon: Boxes },
@@ -53,6 +55,7 @@ export const navGroups: { key: 'console' | 'management'; items: NavItem[] }[] = 
 
 export const pageRouteMap: Record<string, string> = {
   '/dashboard': 'dashboard',
+  '/playground': 'playground',
   '/keys': 'keys',
   '/logs': 'logs',
   '/pricing': 'pricing',

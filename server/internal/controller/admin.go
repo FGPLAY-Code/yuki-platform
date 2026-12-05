@@ -103,6 +103,24 @@ func (h *Handler) AdminDeleteUser(c *gin.Context) {
 
 // ── 渠道 ─────────────────────────────────────────────────
 
+func (h *Handler) AdminChannelSuggestions(c *gin.Context) {
+	items, err := h.S.ChannelSuggestions(c.Request.Context())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": items})
+}
+
+func (h *Handler) AdminApplyChannelSuggestions(c *gin.Context) {
+	applied, err := h.S.ApplyChannelSuggestions(c.Request.Context(), currentActor(c), c.ClientIP())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"applied": applied})
+}
+
 func (h *Handler) AdminListChannels(c *gin.Context) {
 	rows, err := h.S.ListChannels(c.Request.Context())
 	if err != nil {

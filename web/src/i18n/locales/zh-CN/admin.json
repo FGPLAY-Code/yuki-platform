@@ -232,6 +232,14 @@
       "edit": "编辑渠道",
       "weightToast": "权重与优先级可在编辑中调整",
       "delete": "删除"
+    },
+    "suggestions": {
+      "title": "权重调优建议",
+      "description": "基于近 7 天错误率与延迟自动生成，样本少于 20 条不提示。",
+      "apply": "应用全部建议",
+      "applied": "已调整 {{count}} 个渠道",
+      "weight": "权重 {{from}} → {{to}}",
+      "stats": "{{requests}} 次 · 错误 {{error}}% · {{latency}}ms"
     }
   },
   "pricing": {

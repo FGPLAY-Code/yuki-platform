@@ -36,6 +36,7 @@ type Service struct {
 	Cfg    *config.Config
 	Cipher *crypto.Cipher
 	Log    *slog.Logger
+	Events *EventHub
 
 	jwtPrivate     ed25519.PrivateKey
 	jwtPublic      ed25519.PublicKey
@@ -57,6 +58,7 @@ func New(db *gorm.DB, st *store.Store, cfg *config.Config, cipher *crypto.Cipher
 		Cfg:          cfg,
 		Cipher:       cipher,
 		Log:          log,
+		Events:       NewEventHub(),
 		pricingCache: make(map[string]model.ModelPricing),
 	}
 

@@ -131,16 +131,36 @@ export interface BackendAlert {
   time: string
 }
 
+export interface BackendTokenShare {
+  tokenId: number
+  name: string
+  spend: number
+  requests: number
+}
+
 export interface BackendDashboard {
   balance: number
   todaySpend: number
   todayRequests: number
   monthRequests: number
+  totalTokens: number
   successRate: number
   avgLatencyMs: number
   trend: BackendTrendPoint[]
   modelShare: BackendModelShare[]
+  tokenShare: BackendTokenShare[]
   recentLogs: BackendLog[]
+}
+
+export interface BackendChannelSuggestion {
+  channelId: number
+  name: string
+  currentWeight: number
+  suggestedWeight: number
+  requests: number
+  errorRate: number
+  avgLatencyMs: number
+  reason: string
 }
 
 export interface BackendStats {

@@ -46,6 +46,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 import { applyLanguage, type SupportedLanguage } from '@/i18n'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
@@ -74,6 +75,8 @@ export function SettingsPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const authUser = useAuthStore((s) => s.user)
+  const theme = useThemeStore((s) => s.theme)
+  const setTheme = useThemeStore((s) => s.setTheme)
   const logout = useAuthStore((s) => s.logout)
   const applyUser = useAuthStore((s) => s.applyUser)
   const [logoutOpen, setLogoutOpen] = useState(false)
@@ -468,7 +471,7 @@ export function SettingsPage() {
                     <div className="flex items-center gap-2 text-[13px] text-fg">
                       {t('settings.preferences.theme.title')}
                       <Badge variant="outline" size="sm">
-                        Dark only
+                        Dark / Light
                       </Badge>
                     </div>
                     <div className="text-[11.5px] text-fg-tertiary">
@@ -476,7 +479,10 @@ export function SettingsPage() {
                     </div>
                   </div>
                 </div>
-                <Select defaultValue="dark">
+                <Select
+                  value={theme}
+                  onValueChange={(value) => setTheme(value as 'dark' | 'light')}
+                >
                   <SelectTrigger
                     className="w-[180px]"
                     aria-label={t('settings.preferences.theme.title')}
@@ -487,7 +493,7 @@ export function SettingsPage() {
                     <SelectItem value="dark">
                       {t('settings.preferences.theme.dark')}
                     </SelectItem>
-                    <SelectItem value="light" disabled>
+                    <SelectItem value="light">
                       {t('settings.preferences.theme.light')}
                     </SelectItem>
                   </SelectContent>

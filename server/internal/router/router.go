@@ -67,6 +67,8 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		user.GET("/log", h.UserLogs)
 		user.GET("/models", h.MyModels)
 		user.GET("/dashboard", h.Dashboard)
+		user.POST("/playground/chat", middleware.UserRateLimit(s, log), relayHandler.PlaygroundChat)
+		user.GET("/events", h.Events)
 	}
 
 	admin := api.Group("/admin", middleware.JWTAuth(s), middleware.AdminOnly())
@@ -77,6 +79,8 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		admin.DELETE("/user/:id", h.AdminDeleteUser)
 
 		admin.GET("/channel", h.AdminListChannels)
+		admin.GET("/channel/suggestions", h.AdminChannelSuggestions)
+		admin.POST("/channel/suggestions/apply", h.AdminApplyChannelSuggestions)
 		admin.POST("/channel", h.AdminCreateChannel)
 		admin.PUT("/channel/:id", h.AdminUpdateChannel)
 		admin.DELETE("/channel/:id", h.AdminDeleteChannel)

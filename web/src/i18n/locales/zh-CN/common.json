@@ -18,7 +18,8 @@
     "adminPricing": "计价管理",
     "adminRedemptions": "兑换码",
     "adminLogs": "平台流水",
-    "adminSettings": "站点设置"
+    "adminSettings": "站点设置",
+    "playground": "Playground"
   },
   "common": {
     "search": "搜索",
@@ -41,7 +42,8 @@
     "commandHint": "快速跳转",
     "notifications": "通知",
     "lightThemeSoon": "Light 主题将在 M2 提供",
-    "close": "关闭"
+    "close": "关闭",
+    "toggleTheme": "切换主题"
   },
   "auth": {
     "login": "登录",

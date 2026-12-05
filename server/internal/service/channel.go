@@ -206,6 +206,12 @@ func (s *Service) TestChannel(ctx context.Context, ch *model.Channel) (*TestResu
 		if err := s.DB.WithContext(ctx).First(&fresh, ch.ID).Error; err == nil && fresh.Status == model.ChannelStatusEnabled {
 			_ = s.DB.WithContext(ctx).Model(&model.Ability{}).
 				Where("channel_id = ?", ch.ID).Update("enabled", true).Error
+			if ch.Status == model.ChannelStatusAutoBan {
+				s.Events.Publish(Event{
+					Type: "channel", Level: "info", ChannelID: ch.ID,
+					Title: "渠道已恢复", Detail: ch.Name,
+				})
+			}
 		}
 		return result, nil
 	}
@@ -233,7 +239,126 @@ func (s *Service) recordChannelFailure(ctx context.Context, ch *model.Channel, a
 	var fresh model.Channel
 	if err := s.DB.WithContext(ctx).First(&fresh, ch.ID).Error; err == nil && fresh.Status != model.ChannelStatusEnabled {
 		_ = s.DB.WithContext(ctx).Model(&model.Ability{}).Where("channel_id = ?", ch.ID).Update("enabled", false).Error
+		if fresh.Status == model.ChannelStatusAutoBan {
+			s.Events.Publish(Event{
+				Type: "channel", Level: "danger", ChannelID: ch.ID,
+				Title: "渠道已自动禁用", Detail: fmt.Sprintf("%s 连续失败 %d 次", ch.Name, fresh.FailCount),
+			})
+		}
 	}
+}
+
+// ChannelSuggestion 是基于近 7 天错误率/延迟的权重调整建议。
+type ChannelSuggestion struct {
+	ChannelID       uint64  `json:"channelId"`
+	Name            string  `json:"name"`
+	CurrentWeight   int     `json:"currentWeight"`
+	SuggestedWeight int     `json:"suggestedWeight"`
+	Requests        int64   `json:"requests"`
+	ErrorRate       float64 `json:"errorRate"`
+	AvgLatencyMs    int64   `json:"avgLatencyMs"`
+	Reason          string  `json:"reason"`
+}
+
+// ChannelSuggestions 生成渠道权重调优建议；样本少于 20 条的渠道不参与。
+func (s *Service) ChannelSuggestions(ctx context.Context) ([]ChannelSuggestion, error) {
+	since := time.Now().UTC().AddDate(0, 0, -7)
+	type row struct {
+		ChannelID uint64  `gorm:"column:channel_id"`
+		Total     int64   `gorm:"column:total"`
+		Success   int64   `gorm:"column:success"`
+		Latency   float64 `gorm:"column:latency"`
+	}
+	var rows []row
+	if err := s.DB.WithContext(ctx).Raw(`
+		SELECT channel_id,
+		       COUNT(*)::bigint AS total,
+		       COUNT(*) FILTER (WHERE status = 1)::bigint AS success,
+		       COALESCE(AVG(latency_ms) FILTER (WHERE status = 1), 0)::float8 AS latency
+		FROM logs
+		WHERE type = 2 AND channel_id > 0 AND created_at >= ?
+		GROUP BY channel_id`, since).Scan(&rows).Error; err != nil {
+		return nil, apperr.Internal(err)
+	}
+	if len(rows) == 0 {
+		return []ChannelSuggestion{}, nil
+	}
+	var channels []model.Channel
+	if err := s.DB.WithContext(ctx).Find(&channels).Error; err != nil {
+		return nil, apperr.Internal(err)
+	}
+	byID := make(map[uint64]model.Channel, len(channels))
+	for _, ch := range channels {
+		byID[ch.ID] = ch
+	}
+
+	out := make([]ChannelSuggestion, 0, len(rows))
+	for _, r := range rows {
+		if r.Total < 20 {
+			continue
+		}
+		ch, ok := byID[r.ChannelID]
+		if !ok {
+			continue
+		}
+		weight := ch.Weight
+		if weight < 1 {
+			weight = 1
+		}
+		errRate := float64(r.Total-r.Success) / float64(r.Total) * 100
+		suggested := weight
+		reason := ""
+		switch {
+		case errRate > 15:
+			suggested = weight / 2
+			reason = fmt.Sprintf("错误率 %.1f%%，建议降权", errRate)
+		case r.Latency > 5000:
+			suggested = weight / 2
+			reason = fmt.Sprintf("平均延迟 %dms，建议降权", int64(r.Latency))
+		case errRate < 2 && r.Latency < 800:
+			suggested = weight * 2
+			reason = "健康且低延迟，可提高权重"
+		default:
+			continue
+		}
+		if suggested < 1 {
+			suggested = 1
+		}
+		if suggested > 100 {
+			suggested = 100
+		}
+		if suggested == weight {
+			continue
+		}
+		out = append(out, ChannelSuggestion{
+			ChannelID: ch.ID, Name: ch.Name,
+			CurrentWeight: weight, SuggestedWeight: suggested,
+			Requests: r.Total, ErrorRate: errRate, AvgLatencyMs: int64(r.Latency),
+			Reason: reason,
+		})
+	}
+	return out, nil
+}
+
+// ApplyChannelSuggestions 一次性应用所有建议权重，并写入审计。
+func (s *Service) ApplyChannelSuggestions(ctx context.Context, admin *model.User, ip string) (int, error) {
+	items, err := s.ChannelSuggestions(ctx)
+	if err != nil {
+		return 0, err
+	}
+	applied := 0
+	for _, item := range items {
+		if err := s.DB.WithContext(ctx).Model(&model.Channel{}).
+			Where("id = ?", item.ChannelID).
+			Update("weight", item.SuggestedWeight).Error; err != nil {
+			return applied, apperr.Internal(err)
+		}
+		applied++
+	}
+	if applied > 0 {
+		s.Audit(ctx, admin, "应用渠道权重建议", fmt.Sprintf("调整 %d 个渠道", applied), "", ip)
+	}
+	return applied, nil
 }
 
 // SelectChannel 按 group × model 选路：最高优先级层内按权重随机。

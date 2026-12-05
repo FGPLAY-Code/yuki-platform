@@ -76,6 +76,13 @@
       "spend": "Spend",
       "status": "Status",
       "latency": "Latency"
+    },
+    "tokenShare": {
+      "title": "Spend by key",
+      "description": "Month-to-date spend across API keys and Playground.",
+      "tokens": "{{value}} tokens MTD",
+      "requests": "{{value}} calls",
+      "empty": "No spend recorded this month."
     }
   },
   "keys": {
@@ -418,9 +425,9 @@
       },
       "theme": {
         "title": "Theme",
-        "description": "The light theme is implemented via token overrides and ships in M2",
+        "description": "Switch between dark and light appearance; the choice is stored locally",
         "dark": "Dark (default)",
-        "light": "Light · M2"
+        "light": "Light"
       },
       "notifications": {
         "title": "Notifications",
@@ -443,6 +450,35 @@
       "description": "The current session's refresh token will be revoked. You will need to sign in again to use the console.",
       "confirm": "Sign out",
       "success": "Signed out"
+    }
+  },
+  "playground": {
+    "title": "Playground",
+    "description": "Test multi-protocol models with your account quota, streaming and tunable parameters.",
+    "eyebrow": "Live testing",
+    "clear": "Clear chat",
+    "empty": {
+      "title": "Start a test run",
+      "description": "Pick a model, enter a prompt, and verify the multi-protocol relay."
+    },
+    "inputPlaceholder": "Type a message, Ctrl/⌘ + Enter to send…",
+    "sendHint": "Ctrl/⌘ + Enter to send",
+    "usage": "{{prompt}} prompt · {{completion}} completion tokens",
+    "stop": "Stop",
+    "send": "Send",
+    "model": "Model",
+    "modelPlaceholder": "Select a model",
+    "system": "System prompt",
+    "systemPlaceholder": "Optional: set role and behavior",
+    "temperature": "Temperature",
+    "maxTokens": "Max tokens",
+    "stream": "Stream",
+    "streamHint": "Token-by-token SSE",
+    "billing": "Billing",
+    "billingHint": "Uses your account quota and settles by actual tokens; API key limits are untouched.",
+    "toast": {
+      "done": "Test completed",
+      "stopped": "Generation stopped"
     }
   }
 }

@@ -232,6 +232,14 @@
       "edit": "Edit channel",
       "weightToast": "Weight and priority can be adjusted while editing",
       "delete": "Delete"
+    },
+    "suggestions": {
+      "title": "Weight tuning suggestions",
+      "description": "Generated from the last 7 days of error rate and latency; channels under 20 requests are skipped.",
+      "apply": "Apply all",
+      "applied": "Updated {{count}} channel(s)",
+      "weight": "Weight {{from}} → {{to}}",
+      "stats": "{{requests}} calls · {{error}}% errors · {{latency}}ms"
     }
   },
   "pricing": {

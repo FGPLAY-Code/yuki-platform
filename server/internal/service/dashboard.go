@@ -13,11 +13,21 @@ type UserDashboard struct {
 	TodaySpend    int64        `json:"todaySpend"`
 	TodayRequests int64        `json:"todayRequests"`
 	MonthRequests int64        `json:"monthRequests"`
+	TotalTokens   int64        `json:"totalTokens"`
 	SuccessRate   float64      `json:"successRate"`
 	AvgLatencyMs  int64        `json:"avgLatencyMs"`
 	Trend         []TrendPoint `json:"trend"`
 	ModelShare    []ModelShare `json:"modelShare"`
+	TokenShare    []TokenShare `json:"tokenShare"`
 	RecentLogs    []model.Log  `json:"recentLogs"`
+}
+
+// TokenShare 是按 API Key（或 Playground）聚合的消费。
+type TokenShare struct {
+	TokenID  uint64 `json:"tokenId"`
+	Name     string `json:"name"`
+	Spend    int64  `json:"spend"`
+	Requests int64  `json:"requests"`
 }
 
 // Dashboard 返回用户仪表盘聚合数据。
@@ -78,6 +88,24 @@ func (s *Service) Dashboard(ctx context.Context, userID uint64) (*UserDashboard,
 	}
 	if out.ModelShare, err = s.modelShare(ctx, &userID, monthStart); err != nil {
 		return nil, err
+	}
+	if err := s.DB.WithContext(ctx).Raw(`
+		SELECT COALESCE(SUM(prompt_tokens + completion_tokens), 0)::bigint
+		FROM logs WHERE user_id = ? AND type = 2 AND created_at >= ?`,
+		userID, monthStart).Scan(&out.TotalTokens).Error; err != nil {
+		return nil, apperr.Internal(err)
+	}
+	if err := s.DB.WithContext(ctx).Raw(`
+		SELECT l.token_id AS token_id,
+		       COALESCE(t.name, CASE WHEN l.token_id = 0 THEN 'Playground' ELSE 'API Key' END) AS name,
+		       COALESCE(SUM(CASE WHEN l.status = 1 THEN l.quota ELSE 0 END), 0)::bigint AS spend,
+		       COUNT(*)::bigint AS requests
+		FROM logs l LEFT JOIN tokens t ON t.id = l.token_id
+		WHERE l.user_id = ? AND l.type = 2 AND l.created_at >= ?
+		GROUP BY l.token_id, t.name
+		ORDER BY spend DESC, requests DESC
+		LIMIT 5`, userID, monthStart).Scan(&out.TokenShare).Error; err != nil {
+		return nil, apperr.Internal(err)
 	}
 	if err := s.DB.WithContext(ctx).
 		Where("user_id = ? AND type = 2", userID).

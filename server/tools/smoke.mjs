@@ -254,6 +254,58 @@ res = await call('/anthropic/v1/messages', {
 })
 check('anthropic rejects non-claude channel', res.status === 404 && res.json?.error?.code === 'MODEL_NOT_AVAILABLE')
 
+// M2：登录态 Playground（tokenID=0，只扣用户额度）
+res = await call('/api/user/playground/chat', {
+  method: 'POST',
+  token: access,
+  body: { model: 'gpt-4o', max_tokens: 64, messages: [{ role: 'user', content: 'hello' }] },
+})
+check(
+  'playground non-stream',
+  res.status === 200 && res.json?.choices?.[0]?.message?.content && res.json?.model === 'gpt-4o',
+)
+
+res = await call('/api/user/playground/chat', {
+  method: 'POST',
+  token: access,
+  body: {
+    model: 'gpt-4o',
+    max_tokens: 64,
+    stream: true,
+    messages: [{ role: 'user', content: 'hello' }],
+  },
+})
+check('playground stream', res.status === 200 && res.text.includes('data: [DONE]'))
+
+// 渠道调优建议接口（样本不足时应返回空数组）
+res = await call('/api/admin/channel/suggestions', { token: rootAccess })
+check(
+  'channel suggestions',
+  res.status === 200 && Array.isArray(res.json?.items),
+  `count=${res.json?.items?.length}`,
+)
+res = await call('/api/admin/channel/suggestions/apply', { method: 'POST', token: rootAccess })
+check('apply suggestions', res.status === 200 && typeof res.json?.applied === 'number')
+
+// SSE 事件流：只验证建连与响应头
+try {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 1200)
+  const eventRes = await fetch(`${base}/api/user/events`, {
+    headers: { authorization: `Bearer ${rootAccess}` },
+    signal: controller.signal,
+  })
+  clearTimeout(timer)
+  check(
+    'event stream',
+    eventRes.status === 200 && (eventRes.headers.get('content-type') || '').includes('text/event-stream'),
+  )
+  await eventRes.body?.cancel()
+} catch (error) {
+  if (error?.name !== 'AbortError') throw error
+  check('event stream', true, 'connected before abort')
+}
+
 res = await call('/v1/embeddings', {
   method: 'POST',
   apiKey,

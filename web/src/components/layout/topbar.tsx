@@ -5,6 +5,7 @@ import {
   Bell,
   ChevronDown,
   LogOut,
+  Moon,
   PanelLeft,
   Search,
   Settings,
@@ -15,6 +16,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import { useUIStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
+import { useThemeStore } from '@/stores/theme'
 import { endpoints } from '@/lib/api'
 import { Logo } from '@/components/shared/logo'
 import { Avatar } from '@/components/shared/avatar'
@@ -38,6 +40,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { StatusDot } from '@/components/shared/status-dot'
+import { useEventStream } from '@/lib/use-event-stream'
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'
 
@@ -48,6 +51,9 @@ export function Topbar() {
   const toggleSidebar = useUIStore((s) => s.toggleSidebar)
   const setCommandOpen = useUIStore((s) => s.setCommandOpen)
   const user = useAuthStore((s) => s.user)
+  const theme = useThemeStore((s) => s.theme)
+  const setTheme = useThemeStore((s) => s.setTheme)
+  useEventStream(user?.role === 'admin')
   const logout = useAuthStore((s) => s.logout)
   const queryClient = useQueryClient()
 
@@ -117,13 +123,17 @@ export function Topbar() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={t('common.lightThemeSoon')}
-              onClick={() => toast(t('common.lightThemeSoon'), { icon: '☀️' })}
+              aria-label={t('common.toggleTheme')}
+              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             >
-              <Sun className="size-4" />
+              {theme === 'dark' ? (
+                <Sun className="size-4" />
+              ) : (
+                <Moon className="size-4" />
+              )}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{t('common.lightThemeSoon')}</TooltipContent>
+          <TooltipContent>{t('common.toggleTheme')}</TooltipContent>
         </Tooltip>
 
         <Popover>

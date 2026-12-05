@@ -18,7 +18,8 @@
     "adminPricing": "Pricing",
     "adminRedemptions": "Redemptions",
     "adminLogs": "Platform Logs",
-    "adminSettings": "Site Settings"
+    "adminSettings": "Site Settings",
+    "playground": "Playground"
   },
   "common": {
     "search": "Search",
@@ -41,7 +42,8 @@
     "commandHint": "Quick navigation",
     "notifications": "Notifications",
     "lightThemeSoon": "Light theme is coming in M2",
-    "close": "Close"
+    "close": "Close",
+    "toggleTheme": "Toggle theme"
   },
   "auth": {
     "login": "Sign in",
