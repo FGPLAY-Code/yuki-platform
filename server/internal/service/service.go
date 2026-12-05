@@ -159,7 +159,8 @@ func (s *Service) seedPricing() error {
 		{ModelName: "step-5", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 		{ModelName: "step-5-preview", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 	}
-	return s.DB.Create(&rows).Error
+	// Select("*") 强制写入 0 值倍率，避免 GORM 套用数据库默认 1。
+	return s.DB.Select("*").Create(&rows).Error
 }
 
 func (s *Service) seedSettings() error {

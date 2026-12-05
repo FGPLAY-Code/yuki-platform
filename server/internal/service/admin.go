@@ -476,7 +476,21 @@ func (s *Service) UpdatePricing(ctx context.Context, admin *model.User, modelNam
 		Enabled:         in.Enabled,
 		UpdatedAt:       time.Now().UTC(),
 	}
-	if err := s.DB.WithContext(ctx).Save(&row).Error; err != nil {
+	// 用显式 UPSERT，避免 GORM 对 0 值字段套用数据库默认 1（免费模型倍率必须能写 0）。
+	if err := s.DB.WithContext(ctx).Exec(`
+		INSERT INTO model_pricings (model_name, model_ratio, completion_ratio, quota_per_call, enabled, updated_at)
+		VALUES (?, ?, ?, ?, ?, now())
+		ON CONFLICT (model_name) DO UPDATE SET
+			model_ratio = EXCLUDED.model_ratio,
+			completion_ratio = EXCLUDED.completion_ratio,
+			quota_per_call = EXCLUDED.quota_per_call,
+			enabled = EXCLUDED.enabled,
+			updated_at = now()`,
+		row.ModelName, row.ModelRatio, row.CompletionRatio, row.QuotaPerCall, row.Enabled,
+	).Error; err != nil {
+		return nil, apperr.Internal(err)
+	}
+	if err := s.DB.WithContext(ctx).Where("model_name = ?", modelName).First(&row).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	s.InvalidatePricing()
