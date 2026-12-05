@@ -65,17 +65,17 @@ const META: Record<string, ModelStaticMeta> = {
   'qwen/qwen3.8-27b': {
     provider: 'Groq',
     category: 'vision',
-    contextK: 131,
+    contextK: 128,
   },
   'openai/gpt-oss-20b': {
     provider: 'Groq',
     category: 'chat',
-    contextK: 131,
+    contextK: 128,
   },
   'openai/gpt-oss-120b': {
     provider: 'Groq',
     category: 'chat',
-    contextK: 131,
+    contextK: 128,
   },
 }
 
