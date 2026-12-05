@@ -16,6 +16,7 @@ import { PlaygroundPage } from '@/features/playground/playground-page'
 import { KeysPage } from '@/features/keys/keys-page'
 import { LogsPage } from '@/features/logs/logs-page'
 import { PricingPage } from '@/features/pricing/pricing-page'
+import { DocsPage } from '@/features/docs/docs-page'
 import { BillingPage } from '@/features/billing/billing-page'
 import { SettingsPage } from '@/features/settings/settings-page'
 import { NotFoundPage } from '@/features/misc/not-found-page'
@@ -103,6 +104,7 @@ export const router = createBrowserRouter([
       { path: 'keys', element: <KeysPage /> },
       { path: 'logs', element: <LogsPage /> },
       { path: 'pricing', element: <PricingPage /> },
+      { path: 'docs', element: <DocsPage /> },
       { path: 'billing', element: <BillingPage /> },
       { path: 'settings', element: <SettingsPage /> },
       {

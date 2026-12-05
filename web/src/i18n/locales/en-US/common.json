@@ -8,8 +8,8 @@
     "management": "Management",
     "dashboard": "Dashboard",
     "keys": "API Keys",
-    "logs": "Usage Logs",
-    "pricing": "Model Hub",
+    "logs": "Usage",
+    "pricing": "Models & pricing",
     "billing": "Billing",
     "settings": "Settings",
     "adminOverview": "Overview",
@@ -19,7 +19,15 @@
     "adminRedemptions": "Redemptions",
     "adminLogs": "Platform Logs",
     "adminSettings": "Site Settings",
-    "playground": "Playground"
+    "playground": "Playground",
+    "overview": "Overview",
+    "resources": "Resources",
+    "account": "Account",
+    "docs": "API Docs",
+    "adminConsole": "Admin console",
+    "backToConsole": "Back to console",
+    "balance": "Balance",
+    "recharge": "Top up"
   },
   "common": {
     "search": "Search",

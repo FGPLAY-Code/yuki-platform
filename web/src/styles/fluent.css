@@ -53,7 +53,7 @@
     transition: opacity 160ms ease-out;
     background: radial-gradient(
       240px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.06),
+      rgba(255, 255, 255, 0.045),
       transparent 60%
     );
   }

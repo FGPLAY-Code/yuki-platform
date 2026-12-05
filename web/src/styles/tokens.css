@@ -39,9 +39,9 @@
   --color-fg-tertiary: #6f6a7d;
 
   /* ── 圆角 ───────────────────────────────────────────── */
-  --radius-card: 8px;
-  --radius-control: 6px;
-  --radius-tag: 4px;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-tag: 5px;
 
   /* ── 字体 ───────────────────────────────────────────── */
   --font-sans:

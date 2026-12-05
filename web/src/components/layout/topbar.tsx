@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Bell,
+  BookOpen,
   ChevronDown,
   LogOut,
   Moon,
@@ -73,11 +74,11 @@ export function Topbar() {
   }
 
   return (
-    <header className="acrylic relative z-30 flex h-12 shrink-0 items-center gap-2 border-b border-border/70 px-3">
+    <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border/60 bg-bg-layer/80 px-3 backdrop-blur-xl">
       <div
         className={cn(
           'flex shrink-0 items-center transition-[width] duration-200',
-          collapsed ? 'w-9 justify-center' : 'w-[224px] pl-1.5',
+          collapsed ? 'w-9 justify-center' : 'w-[230px] pl-1.5',
         )}
       >
         <Logo collapsed={collapsed} />
@@ -105,7 +106,7 @@ export function Topbar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="flex h-8 w-full max-w-[400px] items-center gap-2 rounded-control border border-border bg-bg-input/70 px-2.5 text-[12.5px] text-fg-tertiary transition-colors hover:border-border-strong hover:text-fg-secondary focus-ring"
+          className="flex h-9 w-full max-w-[460px] items-center gap-2 rounded-control border border-border/80 bg-bg-input/70 px-3 text-[12.5px] text-fg-tertiary transition-colors hover:border-border-strong hover:text-fg-secondary focus-ring"
         >
           <Search className="size-3.5" />
           <span className="flex-1 truncate text-left">
@@ -118,6 +119,15 @@ export function Topbar() {
       </div>
 
       <div className="flex shrink-0 items-center gap-0.5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="hidden md:inline-flex"
+          onClick={() => navigate('/docs')}
+        >
+          <BookOpen className="size-4" />
+          {t('nav.docs')}
+        </Button>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button

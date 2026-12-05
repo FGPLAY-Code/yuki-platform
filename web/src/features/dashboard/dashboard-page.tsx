@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   Activity,
   ArrowUpRight,
+  BookOpen,
   CircleDollarSign,
   KeyRound,
   Megaphone,
@@ -29,6 +30,7 @@ import { SectionCard } from '@/components/shared/section-card'
 import { ChartTooltip } from '@/components/shared/chart-tooltip'
 import { logMap, StatusDot } from '@/components/shared/status-dot'
 import { ModelBadge } from '@/components/shared/model-badge'
+import { CopyButton } from '@/components/shared/copy-button'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -124,6 +126,12 @@ export function DashboardPage() {
     data.todaySpend > 0
       ? Math.max(1, Math.round(data.balance / data.todaySpend))
       : null
+  const baseUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/v1` : '/v1'
+  const curlSnippet = `curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer $YUKI_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"gpt-4o","messages":[{"role":"user","content":"Hello"}]}'`
 
   return (
     <>
@@ -152,6 +160,51 @@ export function DashboardPage() {
           </p>
         </div>
       )}
+
+      <Card className="mb-5 overflow-hidden">
+        <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_360px] lg:p-6">
+          <div>
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-primary">
+              {t('dashboard.quickStart.eyebrow')}
+            </div>
+            <h2 className="mt-1.5 text-[19px] font-semibold tracking-[-0.2px] text-fg">
+              {t('dashboard.quickStart.title')}
+            </h2>
+            <p className="mt-1 max-w-xl text-[12.5px] leading-relaxed text-fg-secondary">
+              {t('dashboard.quickStart.description')}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <Button variant="primary" size="sm" onClick={() => navigate('/keys?new=1')}>
+                <KeyRound />
+                {t('dashboard.actions.createKey')}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate('/docs')}>
+                <BookOpen />
+                {t('common:nav.docs')}
+              </Button>
+            </div>
+            <div className="mt-4 flex items-center gap-2 rounded-control border border-border/70 bg-bg-input/60 px-3 py-2">
+              <span className="text-[10px] uppercase tracking-wide text-fg-tertiary">
+                Base URL
+              </span>
+              <code className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-fg-secondary">
+                {baseUrl}
+              </code>
+              <CopyButton value={baseUrl} label={t('dashboard.quickStart.copyBase')} />
+            </div>
+          </div>
+
+          <div className="overflow-hidden rounded-control border border-border/70 bg-bg-input/80">
+            <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
+              <span className="font-mono text-[10.5px] text-fg-tertiary">curl</span>
+              <CopyButton value={curlSnippet} label={t('dashboard.quickStart.copyCode')} />
+            </div>
+            <pre className="overflow-x-auto p-3.5 font-mono text-[10.5px] leading-relaxed text-fg-secondary">
+              {curlSnippet}
+            </pre>
+          </div>
+        </div>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard

@@ -22,10 +22,10 @@
     }
   },
   "dashboard": {
-    "title": "仪表盘",
+    "title": "概览",
     "loading": "正在加载实时数据…",
     "error": "无法加载数据",
-    "description": "{{date}} · 你的模型调用一切正常。",
+    "description": "账户、用量与接入入口，一屏掌握。",
     "actions": {
       "redeem": "兑换额度",
       "createKey": "创建密钥"
@@ -83,6 +83,13 @@
       "tokens": "本月 {{value}} tokens",
       "requests": "{{value}} 次",
       "empty": "本月还没有消费记录。"
+    },
+    "quickStart": {
+      "eyebrow": "快速接入",
+      "title": "一行 base URL，接入全部模型",
+      "description": "创建 API Key 后即可用 OpenAI 兼容协议调用，无需改动现有 SDK 和业务代码。",
+      "copyBase": "复制 Base URL",
+      "copyCode": "复制示例"
     }
   },
   "keys": {
@@ -479,6 +486,42 @@
     "toast": {
       "done": "调试完成",
       "stopped": "已停止生成"
+    }
+  },
+  "docs": {
+    "eyebrow": "开发者文档",
+    "title": "接口文档",
+    "description": "用 OpenAI 兼容协议接入全部模型；Claude SDK 也可以直接使用。",
+    "quickStart": {
+      "title": "快速开始",
+      "description": "创建 API Key 后，把 base URL 指向 Yuki 即可，无需改动业务代码。",
+      "copyBase": "复制 Base URL",
+      "copyCode": "复制代码"
+    },
+    "auth": {
+      "title": "认证方式",
+      "description": "所有请求通过 API Key 鉴权，密钥只在创建时展示一次。",
+      "hint": "不要把密钥写进前端代码或公开仓库；泄露后请立即删除并重建。"
+    },
+    "endpoints": {
+      "title": "接口",
+      "chat": "对话补全，支持 SSE 流式输出。",
+      "embeddings": "文本向量，兼容 OpenAI embeddings。",
+      "models": "列出当前可用的模型。",
+      "anthropic": "Claude 原生 Messages 协议。"
+    },
+    "sdk": {
+      "title": "SDK 示例"
+    },
+    "models": {
+      "title": "模型与价格",
+      "description": "价格按 1M tokens 展示，实际扣费按模型倍率与 token 用量结算。",
+      "model": "模型",
+      "input": "输入",
+      "output": "输出",
+      "status": "状态",
+      "available": "可用",
+      "offline": "已停用"
     }
   }
 }

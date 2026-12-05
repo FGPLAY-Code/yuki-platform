@@ -22,10 +22,10 @@
     }
   },
   "dashboard": {
-    "title": "Dashboard",
+    "title": "Overview",
     "loading": "Loading live data…",
     "error": "Unable to load data",
-    "description": "{{date}} · Your model traffic looks healthy.",
+    "description": "Your account, usage and integration entry points in one place.",
     "actions": {
       "redeem": "Redeem credit",
       "createKey": "Create key"
@@ -83,6 +83,13 @@
       "tokens": "{{value}} tokens MTD",
       "requests": "{{value}} calls",
       "empty": "No spend recorded this month."
+    },
+    "quickStart": {
+      "eyebrow": "Quick start",
+      "title": "One base URL for every model",
+      "description": "Create an API key and call every model through the OpenAI-compatible API — no SDK changes.",
+      "copyBase": "Copy base URL",
+      "copyCode": "Copy snippet"
     }
   },
   "keys": {
@@ -479,6 +486,42 @@
     "toast": {
       "done": "Test completed",
       "stopped": "Generation stopped"
+    }
+  },
+  "docs": {
+    "eyebrow": "Developer docs",
+    "title": "API Reference",
+    "description": "Access every model through the OpenAI-compatible API; the Claude SDK works natively too.",
+    "quickStart": {
+      "title": "Quick start",
+      "description": "Create an API key and point the base URL at Yuki — no code changes required.",
+      "copyBase": "Copy base URL",
+      "copyCode": "Copy code"
+    },
+    "auth": {
+      "title": "Authentication",
+      "description": "Every request is authenticated with an API key; the secret is shown only once.",
+      "hint": "Never ship keys in frontend code or public repos. Delete and rotate immediately if leaked."
+    },
+    "endpoints": {
+      "title": "Endpoints",
+      "chat": "Chat completions with SSE streaming.",
+      "embeddings": "Text embeddings, OpenAI-compatible.",
+      "models": "List currently available models.",
+      "anthropic": "Native Claude Messages protocol."
+    },
+    "sdk": {
+      "title": "SDK examples"
+    },
+    "models": {
+      "title": "Models & pricing",
+      "description": "Prices are shown per 1M tokens; billing uses the model ratio and actual usage.",
+      "model": "Model",
+      "input": "Input",
+      "output": "Output",
+      "status": "Status",
+      "available": "Available",
+      "offline": "Disabled"
     }
   }
 }
