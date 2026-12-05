@@ -434,10 +434,17 @@ func (s *Service) AvailableModels(ctx context.Context, group string) ([]ModelAva
 	return rows, nil
 }
 
-// PublicPricing 返回启用中的模型计价，供模型广场展示。
+// PublicPricing 返回启用中且至少有一个启用渠道的模型，供模型广场/文档展示。
+// 渠道被禁用或自动禁用后，模型会立即从公开定价中消失。
 func (s *Service) PublicPricing(ctx context.Context) ([]model.ModelPricing, error) {
 	var rows []model.ModelPricing
-	if err := s.DB.WithContext(ctx).Where("enabled = true").Order("model_name").Find(&rows).Error; err != nil {
+	if err := s.DB.WithContext(ctx).Raw(`
+		SELECT DISTINCT model_pricings.*
+		FROM model_pricings
+		JOIN abilities ON abilities.model = model_pricings.model_name AND abilities.enabled = true
+		JOIN channels ON channels.id = abilities.channel_id AND channels.status = ?
+		WHERE model_pricings.enabled = true
+		ORDER BY model_pricings.model_name`, model.ChannelStatusEnabled).Scan(&rows).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	return rows, nil

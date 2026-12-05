@@ -138,6 +138,12 @@ export function AdminChannelsPage() {
     0,
   )
 
+  function invalidateCatalog() {
+    void queryClient.invalidateQueries({ queryKey: ['pricing', 'public'] })
+    void queryClient.invalidateQueries({ queryKey: ['models', 'mine'] })
+    void queryClient.invalidateQueries({ queryKey: ['user', 'models'] })
+  }
+
   async function testChannel(channel: Channel) {
     setTestingId(channel.id)
     try {
@@ -154,6 +160,7 @@ export function AdminChannelsPage() {
         },
       )
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
+      if (result.ok) invalidateCatalog()
     } catch (error) {
       toast.error(errorMessage(error))
     } finally {
@@ -181,6 +188,7 @@ export function AdminChannelsPage() {
     try {
       await endpoints.adminSetChannelStatus(channel.id, channel.enabled ? 2 : 1)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
+      invalidateCatalog()
       toast.success(
         channel.enabled
           ? t('channels.toast.disabled', { name: channel.name })
@@ -210,6 +218,7 @@ export function AdminChannelsPage() {
       toast.success(t('channels.toast.created'))
     }
     await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
+    invalidateCatalog()
     setDialogOpen(false)
   }
 
@@ -219,6 +228,7 @@ export function AdminChannelsPage() {
     try {
       await endpoints.adminDeleteChannel(deleteTarget.id)
       await queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
+      invalidateCatalog()
       toast.success(t('channels.toast.deleted', { name: deleteTarget.name }))
       setDeleteTarget(null)
     } catch (error) {
