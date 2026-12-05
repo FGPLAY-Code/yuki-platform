@@ -232,6 +232,40 @@ func (h *Handler) AdminListPricing(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"items": rows})
 }
 
+func (h *Handler) AdminCreatePricing(c *gin.Context) {
+	var in struct {
+		ModelName string `json:"modelName"`
+		service.PriceInput
+	}
+	if !bindJSON(c, &in) {
+		return
+	}
+	name := in.ModelName
+	if name == "" {
+		fail(c, apperr.Invalid("模型名不能为空"))
+		return
+	}
+	row, err := h.S.UpdatePricing(c.Request.Context(), currentActor(c), name, in.PriceInput, c.ClientIP())
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, row)
+}
+
+func (h *Handler) AdminDeletePricingByQuery(c *gin.Context) {
+	name := c.Query("model")
+	if name == "" {
+		fail(c, apperr.Invalid("模型名不能为空"))
+		return
+	}
+	if err := h.S.DeletePricing(c.Request.Context(), currentActor(c), name, c.ClientIP()); err != nil {
+		fail(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
 func (h *Handler) AdminUpdatePricing(c *gin.Context) {
 	name := c.Param("model")
 	if name == "" {

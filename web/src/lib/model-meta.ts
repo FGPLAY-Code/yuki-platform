@@ -62,6 +62,27 @@ const META: Record<string, ModelStaticMeta> = {
     category: 'embedding',
     contextK: 8,
   },
+  'qwen/qwen3.8-27b': {
+    provider: 'Groq',
+    category: 'vision',
+    contextK: 131,
+  },
+  'openai/gpt-oss-20b': {
+    provider: 'Groq',
+    category: 'chat',
+    contextK: 131,
+  },
+  'openai/gpt-oss-120b': {
+    provider: 'Groq',
+    category: 'chat',
+    contextK: 131,
+  },
+}
+
+const DESCRIPTION_KEYS: Record<string, string> = {
+  'qwen/qwen3.8-27b': 'models.descriptions.groqQwen',
+  'openai/gpt-oss-20b': 'models.descriptions.groqOss20b',
+  'openai/gpt-oss-120b': 'models.descriptions.groqOss120b',
 }
 
 const DISPLAY_NAMES: Record<string, string> = {
@@ -74,11 +95,14 @@ const DISPLAY_NAMES: Record<string, string> = {
   'gemini-2.5-flash': 'Gemini 2.5 Flash',
   'deepseek-v3': 'DeepSeek V3',
   'text-embedding-3-large': 'Embedding 3 Large',
+  'qwen/qwen3.8-27b': 'Qwen3.8 27B',
+  'openai/gpt-oss-20b': 'GPT-OSS 20B',
+  'openai/gpt-oss-120b': 'GPT-OSS 120B',
 }
 
 export function modelMeta(id: string): ModelMeta {
   const meta = META[id]
-  const descriptionKey = `models.descriptions.${id}`
+  const descriptionKey = DESCRIPTION_KEYS[id] ?? `models.descriptions.${id}`
   return {
     displayName: DISPLAY_NAMES[id] ?? id,
     provider: meta?.provider ?? 'OpenAI',

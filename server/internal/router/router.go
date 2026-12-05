@@ -87,6 +87,8 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		admin.POST("/channel/:id/test", h.AdminTestChannel)
 
 		admin.GET("/pricing", h.AdminListPricing)
+		admin.POST("/pricing", h.AdminCreatePricing)
+		admin.DELETE("/pricing", h.AdminDeletePricingByQuery)
 		admin.PUT("/pricing/:model", h.AdminUpdatePricing)
 		admin.DELETE("/pricing/:model", h.AdminDeletePricing)
 

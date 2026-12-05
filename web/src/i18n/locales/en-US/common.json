@@ -190,7 +190,10 @@
       "gemini-2.5-flash": "Ultra-low-latency multimodal model, great for streaming chat.",
       "deepseek-v3": "Cost-effective open model for Chinese and code tasks.",
       "text-embedding-3-large": "3072-dimension vectors for retrieval and clustering.",
-      "default": "OpenAI-compatible model billed at the upstream provider's official rates."
+      "default": "OpenAI-compatible model billed at the upstream provider's official rates.",
+      "groqQwen": "Free Qwen multimodal model on Groq with a 131K context window.",
+      "groqOss20b": "OpenAI open-weight small model served free on Groq — fast for everyday tasks.",
+      "groqOss120b": "OpenAI open-weight large model, free on Groq and suited to complex reasoning and code."
     }
   }
 }

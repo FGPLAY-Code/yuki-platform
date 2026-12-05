@@ -138,15 +138,10 @@ func (s *Service) seedPricing() error {
 		return nil
 	}
 	rows := []model.ModelPricing{
-		{ModelName: "gpt-4o", ModelRatio: 1.25, CompletionRatio: 4, Enabled: true},
-		{ModelName: "gpt-4o-mini", ModelRatio: 0.075, CompletionRatio: 4, Enabled: true},
-		{ModelName: "o4-mini", ModelRatio: 0.55, CompletionRatio: 4, Enabled: true},
-		{ModelName: "claude-sonnet-4", ModelRatio: 1.5, CompletionRatio: 5, Enabled: true},
-		{ModelName: "claude-opus-4", ModelRatio: 7.5, CompletionRatio: 5, Enabled: true},
-		{ModelName: "gemini-2.5-pro", ModelRatio: 0.625, CompletionRatio: 8, Enabled: true},
-		{ModelName: "gemini-2.5-flash", ModelRatio: 0.15, CompletionRatio: 8.3333, Enabled: true},
-		{ModelName: "deepseek-v3", ModelRatio: 0.135, CompletionRatio: 4.0741, Enabled: true},
-		{ModelName: "text-embedding-3-large", ModelRatio: 0.065, CompletionRatio: 1, Enabled: true},
+		// Groq 免费模型；上游成本为 0，这里倍率设为 0（每次调用按最低 1 quota 计）。
+		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 	}
 	return s.DB.Create(&rows).Error
 }

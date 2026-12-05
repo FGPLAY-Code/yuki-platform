@@ -149,12 +149,12 @@ export const endpoints = {
       enabled: boolean
     },
   ) =>
-    request<BackendPricing>(
-      `/admin/pricing/${encodeURIComponent(modelName)}`,
-      { method: 'PUT', json: input },
-    ),
+    request<BackendPricing>('/admin/pricing', {
+      method: 'POST',
+      json: { modelName, ...input },
+    }),
   adminDeletePricing: (modelName: string) =>
-    request<void>(`/admin/pricing/${encodeURIComponent(modelName)}`, {
+    request<void>(`/admin/pricing?model=${encodeURIComponent(modelName)}`, {
       method: 'DELETE',
     }),
 

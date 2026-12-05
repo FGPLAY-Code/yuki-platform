@@ -190,7 +190,10 @@
       "gemini-2.5-flash": "极低延迟的多模态模型，流式对话友好。",
       "deepseek-v3": "中文与代码场景的高性价比开源模型。",
       "text-embedding-3-large": "3072 维向量，检索与聚类场景。",
-      "default": "OpenAI 兼容模型，按上游官方定价计费。"
+      "default": "OpenAI 兼容模型，按上游官方定价计费。",
+      "groqQwen": "Groq 免费 Qwen 多模态模型，131K 上下文，适合图文与长文档。",
+      "groqOss20b": "OpenAI 开源小模型，Groq 免费推理，响应快、适合日常任务。",
+      "groqOss120b": "OpenAI 开源大模型，免费额度下适合复杂推理与代码任务。"
     }
   }
 }
