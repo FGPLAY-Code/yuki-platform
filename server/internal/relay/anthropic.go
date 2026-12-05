@@ -82,7 +82,13 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		apperr.Abort(c, err)
 		return
 	}
-	promptEstimate := estimateAnthropicTokens(req.System, req.Messages)
+
+	var rawBody map[string]any
+	if err := json.Unmarshal(body, &rawBody); err != nil {
+		apperr.Abort(c, apperr.Invalid("请求体格式错误"))
+		return
+	}
+	promptEstimate := promptUpperBound(estimateAnthropicTokens(req.System, req.Messages), rawBody)
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, req.MaxTokens)
 	if err := h.S.QuotaPrecheck(c.Request.Context(), user.ID, estimate); err != nil {
 		apperr.Abort(c, err)
@@ -91,13 +97,6 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 	hold, remaining, err := h.S.PreDeduct(c.Request.Context(), user.ID, token.ID, estimate, requestID)
 	if err != nil {
 		apperr.Abort(c, err)
-		return
-	}
-
-	var rawBody map[string]any
-	if err := json.Unmarshal(body, &rawBody); err != nil {
-		h.failRequest(c, *hold, 0, req.Model, "请求体解析失败", 0)
-		apperr.Abort(c, apperr.Invalid("请求体格式错误"))
 		return
 	}
 

@@ -89,7 +89,13 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		return
 	}
 
-	promptEstimate := estimatePromptTokens(req.Messages)
+	downstreamBody := make(map[string]any)
+	if err := json.Unmarshal(body, &downstreamBody); err != nil {
+		apperr.Abort(c, apperr.Invalid("请求体格式错误"))
+		return
+	}
+
+	promptEstimate := promptUpperBound(estimatePromptTokens(req.Messages), downstreamBody)
 	maxTokens := h.S.Cfg.DefaultMaxTokens
 	if req.MaxTokens != nil && *req.MaxTokens > 0 {
 		maxTokens = *req.MaxTokens
@@ -109,12 +115,6 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		return
 	}
 
-	downstreamBody := make(map[string]any)
-	if err := json.Unmarshal(body, &downstreamBody); err != nil {
-		h.failRequest(c, *hold, 0, req.Model, "请求体解析失败", 0)
-		apperr.Abort(c, apperr.Invalid("请求体格式错误"))
-		return
-	}
 	if req.Stream {
 		opts, _ := downstreamBody["stream_options"].(map[string]any)
 		if opts == nil {
@@ -692,6 +692,21 @@ func clientGone(c *gin.Context) bool {
 	default:
 		return false
 	}
+}
+
+// promptOverheadTokens 覆盖上游 chat 模板、system 前缀等无法从消息体内估算的固定开销。
+// 预扣只需要是真实用量的上界（多扣部分结算时全额退还），低估会导致按上界结算而少扣。
+const promptOverheadTokens = 128
+
+// promptUpperBound 在消息内容估算上增加模板开销与 tools 定义余量。
+func promptUpperBound(base int, body map[string]any) int {
+	total := base + promptOverheadTokens
+	if tools, ok := body["tools"]; ok {
+		if raw, err := json.Marshal(tools); err == nil {
+			total += len(raw) / 3
+		}
+	}
+	return total
 }
 
 func estimatePromptTokens(messages []chatMessage) int {

@@ -75,3 +75,21 @@ func TestRewriteModel(t *testing.T) {
 		t.Fatal("invalid json should return nil")
 	}
 }
+
+func TestPromptUpperBound(t *testing.T) {
+	if got := promptUpperBound(10, nil); got != 10+promptOverheadTokens {
+		t.Fatalf("plain upper bound = %d", got)
+	}
+	withTools := map[string]any{
+		"tools": []any{map[string]any{
+			"type": "function",
+			"function": map[string]any{
+				"name":        "get_weather",
+				"description": "Return the weather for a city",
+			},
+		}},
+	}
+	if got := promptUpperBound(10, withTools); got <= 10+promptOverheadTokens {
+		t.Fatalf("tools should add overhead, got %d", got)
+	}
+}
