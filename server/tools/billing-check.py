@@ -63,7 +63,7 @@ try:
     status, headers, raw = call_raw(
         ROOT + "/v1/chat/completions",
         {
-            "model": "openai/gpt-oss-20b",
+            "model": "Qwen3.8-27B",
             "messages": [{"role": "user", "content": "Reply with exactly: pong"}],
             "max_tokens": 8,
         },
@@ -77,7 +77,7 @@ try:
     status, headers, raw = call_raw(
         ROOT + "/v1/chat/completions",
         {
-            "model": "openai/gpt-oss-20b",
+            "model": "Qwen3.8-27B",
             "messages": [{"role": "user", "content": "Reply with exactly: pong"}],
             "max_tokens": 8,
             "stream": True,
@@ -111,7 +111,7 @@ try:
         status, _, raw = call_raw(
             ROOT + "/v1/chat/completions",
             {
-                "model": "openai/gpt-oss-20b",
+                "model": "Qwen3.8-27B",
                 "messages": [{"role": "user", "content": "hello"}],
                 "max_tokens": 8,
             },
