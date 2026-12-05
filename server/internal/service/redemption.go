@@ -131,6 +131,7 @@ func (s *Service) Redeem(ctx context.Context, userID uint64, code, ip string) (*
 	hash := crypto.HashSHA256(normalized)
 
 	var result RedeemResult
+	expired := false
 	err := s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var redemption model.Redemption
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
@@ -148,8 +149,14 @@ func (s *Service) Redeem(ctx context.Context, userID uint64, code, ip string) (*
 		}
 		now := time.Now().UTC()
 		if redemption.ExpiresAt != nil && now.After(*redemption.ExpiresAt) {
-			_ = tx.Model(&model.Redemption{}).Where("id = ?", redemption.ID).Update("status", model.RedemptionVoid).Error
-			return apperr.E(404, apperr.CodeRedemptionInvalid, "兑换码已过期")
+			// 过期即作废并保留状态：返回 error 会回滚事务，所以这里提交更新，
+			// 事务外再返回业务错误，避免过期码一直停留在“未使用”。
+			if err := tx.Model(&model.Redemption{}).Where("id = ?", redemption.ID).
+				Update("status", model.RedemptionVoid).Error; err != nil {
+				return err
+			}
+			expired = true
+			return nil
 		}
 
 		if err := tx.Model(&model.Redemption{}).Where("id = ? AND status = ?", redemption.ID, model.RedemptionUnused).
@@ -186,6 +193,9 @@ func (s *Service) Redeem(ctx context.Context, userID uint64, code, ip string) (*
 			return nil, err
 		}
 		return nil, apperr.Internal(err)
+	}
+	if expired {
+		return nil, apperr.E(404, apperr.CodeRedemptionInvalid, "兑换码已过期")
 	}
 
 	s.Store.SetQuotaSnapshot(ctx, userID, result.Balance)
