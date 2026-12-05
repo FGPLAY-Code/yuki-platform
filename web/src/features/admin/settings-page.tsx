@@ -57,7 +57,7 @@ export function AdminSettingsPage() {
   const [registration, setRegistration] = useState(true)
   const [maintenance, setMaintenance] = useState(false)
   const [giftQuota, setGiftQuota] = useState('1.00')
-  const [rateLimitUser, setRateLimitUser] = useState('60/min')
+  const [concurrencyUser, setConcurrencyUser] = useState('1')
   const [rateLimitIP, setRateLimitIP] = useState('20/min')
   const [retryTimes, setRetryTimes] = useState('3')
   const [siteName, setSiteName] = useState('Yuki Platform')
@@ -77,7 +77,7 @@ export function AdminSettingsPage() {
     setGiftQuota(
       (Number(data.register_gift_quota ?? '0') / QUOTA_PER_USD).toFixed(2),
     )
-    setRateLimitUser(data.rate_limit_user ?? '60/min')
+    setConcurrencyUser(data.concurrency_user ?? '1')
     setRateLimitIP(data.rate_limit_ip ?? '20/min')
     setRetryTimes(data.retry_times ?? '3')
     setSiteName(data.site_name ?? 'Yuki Platform')
@@ -92,7 +92,7 @@ export function AdminSettingsPage() {
         register_gift_quota: String(
           Math.round((Number(giftQuota) || 0) * QUOTA_PER_USD),
         ),
-        rate_limit_user: rateLimitUser.trim() || '60/min',
+        concurrency_user: concurrencyUser.trim() || '1',
         rate_limit_ip: rateLimitIP.trim() || '20/min',
         retry_times: retryTimes.trim() || '3',
         site_name: siteName.trim() || 'Yuki Platform',
@@ -173,13 +173,14 @@ export function AdminSettingsPage() {
           />
           <div className="mt-5 grid grid-cols-2 gap-4">
             <Field
-              label={t('settings.rateLimitUser')}
-              hint={t('settings.rateLimitUserHint')}
+              label={t('settings.concurrencyUser')}
+              hint={t('settings.concurrencyUserHint')}
             >
               <Input
                 className="font-mono tabular"
-                value={rateLimitUser}
-                onChange={(e) => setRateLimitUser(e.target.value)}
+                inputMode="numeric"
+                value={concurrencyUser}
+                onChange={(e) => setConcurrencyUser(e.target.value)}
               />
             </Field>
             <Field

@@ -37,10 +37,12 @@ type Config struct {
 	ShutdownSeconds       int   `yaml:"shutdown_seconds"`
 	MetricsPort           int   `yaml:"metrics_port"`
 
-	RegisterEnabled   bool   `yaml:"register_enabled"`
-	RegisterGiftQuota int64  `yaml:"register_gift_quota"`
-	RateLimitUser     string `yaml:"rate_limit_user"`
-	RateLimitIP       string `yaml:"rate_limit_ip"`
+	RegisterEnabled   bool  `yaml:"register_enabled"`
+	RegisterGiftQuota int64 `yaml:"register_gift_quota"`
+	// MaxConcurrencyUser 是单用户同时在途请求数上限；0 表示不限制。
+	MaxConcurrencyUser int `yaml:"max_concurrency_user"`
+	// RateLimitIP 用于登录/注册/兑换等未认证入口的防刷。
+	RateLimitIP string `yaml:"rate_limit_ip"`
 
 	InitRootUsername string `yaml:"-"`
 	InitRootEmail    string `yaml:"-"`
@@ -65,7 +67,7 @@ func defaults() *Config {
 		MetricsPort:           9090,
 		RegisterEnabled:       true,
 		RegisterGiftQuota:     500_000,
-		RateLimitUser:         "60/min",
+		MaxConcurrencyUser:    1,
 		RateLimitIP:           "20/min",
 		InitRootUsername:      "root",
 	}
@@ -175,7 +177,7 @@ func applyEnv(c *Config) {
 
 	boolean("REGISTER_ENABLED", &c.RegisterEnabled)
 	integer64("REGISTER_GIFT_QUOTA", &c.RegisterGiftQuota)
-	str("RATE_LIMIT_USER", &c.RateLimitUser)
+	integer("MAX_CONCURRENCY_USER", &c.MaxConcurrencyUser)
 	str("RATE_LIMIT_IP", &c.RateLimitIP)
 
 	str("INIT_ROOT_USERNAME", &c.InitRootUsername)

@@ -530,14 +530,12 @@
     "registerEnabledDesc": "关闭后仅管理员可创建账号",
     "giftQuota": "注册赠送额度",
     "giftQuotaHint": "新用户注册时一次性发放",
-    "rateLimitUser": "单用户限流",
-    "rateLimitUserHint": "例如 60/min",
-    "rateLimitIP": "单 IP 限流",
-    "rateLimitIPHint": "例如 20/min",
+    "rateLimitIP": "登录/兑换 IP 限流",
+    "rateLimitIPHint": "仅作用于登录、注册、兑换等未认证入口",
     "retryTimes": "上游重试次数",
     "retryTimesHint": "5xx / 429 时切换渠道",
-    "rateLimitNotePrefix": "超限请求返回 429 并携带",
-    "rateLimitNoteSuffix": "头；渠道维度的限流在渠道编辑中单独配置。",
+    "rateLimitNotePrefix": "并发超限返回 429 并携带",
+    "rateLimitNoteSuffix": "头；每分钟请求数与总请求量均不限制。",
     "siteName": "站点名称",
     "announcement": "站点公告",
     "announcementHint": "支持纯文本，留空则不展示公告条",
@@ -552,6 +550,9 @@
     "retention180": "180 天",
     "retention365": "365 天",
     "securityNote": "注册邮箱域名白名单、两步验证等策略在 M2 提供。",
-    "footerNote": "配置写入 PostgreSQL settings 表，保存后下一个请求立即生效"
+    "footerNote": "配置写入 PostgreSQL settings 表，保存后下一个请求立即生效",
+    "concurrencyUser": "单用户并发上限",
+    "concurrencyUserHint": "同时在途的模型请求数，0 = 不限制",
+    "rateLimitDesc": "模型请求不做每分钟或总量限制，只限制单用户并发；IP 限流用于未认证入口防刷"
   }
 }

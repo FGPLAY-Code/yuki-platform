@@ -530,14 +530,12 @@
     "registerEnabledDesc": "When disabled, only administrators can create accounts",
     "giftQuota": "Signup Bonus",
     "giftQuotaHint": "Granted once when a new user registers",
-    "rateLimitUser": "Per-User Rate Limit",
-    "rateLimitUserHint": "e.g. 60/min",
-    "rateLimitIP": "Per-IP Rate Limit",
-    "rateLimitIPHint": "e.g. 20/min",
+    "rateLimitIP": "Login/Redemption IP Limit",
+    "rateLimitIPHint": "Applies only to unauthenticated endpoints (login, register, redeem)",
     "retryTimes": "Upstream Retries",
     "retryTimesHint": "Switch channels on 5xx / 429",
-    "rateLimitNotePrefix": "Requests over the limit return 429 with a",
-    "rateLimitNoteSuffix": "header; per-channel rate limits are configured separately while editing a channel.",
+    "rateLimitNotePrefix": "Concurrency overflow returns 429 with a",
+    "rateLimitNoteSuffix": "header; per-minute and total request counts are unlimited.",
     "siteName": "Site Name",
     "announcement": "Site Announcement",
     "announcementHint": "Plain text only. Leave blank to hide the announcement bar",
@@ -552,6 +550,9 @@
     "retention180": "180 days",
     "retention365": "365 days",
     "securityNote": "Policies such as registration email domain allowlists and two-factor authentication will be available in M2.",
-    "footerNote": "Configuration is written to the PostgreSQL settings table and takes effect on the next request"
+    "footerNote": "Configuration is written to the PostgreSQL settings table and takes effect on the next request",
+    "concurrencyUser": "Per-User Concurrency",
+    "concurrencyUserHint": "In-flight model requests per user; 0 = unlimited",
+    "rateLimitDesc": "Model requests have no per-minute or total cap; only per-user concurrency is limited. The IP limit protects unauthenticated endpoints."
   }
 }

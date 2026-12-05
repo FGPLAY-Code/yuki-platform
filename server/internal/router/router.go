@@ -105,25 +105,27 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		admin.PUT("/settings", middleware.SuperAdminOnly(), h.AdminUpdateSettings)
 	}
 
+	// 单用户并发限制：chat / embeddings / anthropic 共用一个计数器，
+	// 流式请求在结束前一直占用名额。GET /models 属于元数据，不占并发名额。
+	concurrency := middleware.UserConcurrency(s, log)
+
 	v1 := r.Group("/v1",
 		middleware.TokenAuth(s),
-		middleware.UserRateLimit(s, log),
 		middleware.Maintenance(s),
 	)
 	{
-		v1.POST("/chat/completions", relayHandler.ChatCompletions)
-		v1.POST("/embeddings", relayHandler.Embeddings)
+		v1.POST("/chat/completions", concurrency, relayHandler.ChatCompletions)
+		v1.POST("/embeddings", concurrency, relayHandler.Embeddings)
 		v1.GET("/models", relayHandler.Models)
 	}
 
 	// Claude 原生协议入口：Anthropic SDK 用 x-api-key + anthropic-version。
 	anthropic := r.Group("/anthropic/v1",
 		middleware.TokenAuth(s),
-		middleware.UserRateLimit(s, log),
 		middleware.Maintenance(s),
 	)
 	{
-		anthropic.POST("/messages", relayHandler.AnthropicMessages)
+		anthropic.POST("/messages", concurrency, relayHandler.AnthropicMessages)
 	}
 
 	r.NoRoute(func(c *gin.Context) {

@@ -174,7 +174,7 @@ func (s *Service) seedSettings() error {
 	defaults := map[string]string{
 		"register_enabled":     strconv.FormatBool(s.Cfg.RegisterEnabled),
 		"register_gift_quota":  strconv.FormatInt(s.Cfg.RegisterGiftQuota, 10),
-		"rate_limit_user":      s.Cfg.RateLimitUser,
+		"concurrency_user":     strconv.Itoa(s.Cfg.MaxConcurrencyUser),
 		"rate_limit_ip":        s.Cfg.RateLimitIP,
 		"retry_times":          strconv.Itoa(s.Cfg.RetryTimes),
 		"site_name":            "Yuki Platform",
@@ -276,7 +276,7 @@ func (s *Service) UpdateSettings(ctx context.Context, admin *model.User, updates
 	}
 	allowed := map[string]bool{
 		"register_enabled": true, "register_gift_quota": true,
-		"rate_limit_user": true, "rate_limit_ip": true, "retry_times": true,
+		"rate_limit_ip": true, "concurrency_user": true, "retry_times": true,
 		"site_name": true, "announcement": true, "maintenance_mode": true,
 		"audit_retention_days": true,
 	}

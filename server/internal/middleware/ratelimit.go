@@ -8,7 +8,6 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"yuki-platform/internal/common/apperr"
-	"yuki-platform/internal/common/authctx"
 	"yuki-platform/internal/service"
 )
 
@@ -30,31 +29,6 @@ func RateLimit(raw string, fallbackPerMin float64) (ratePerSecond, burst float64
 		return n / 3600, n
 	default: // min
 		return n / 60, n
-	}
-}
-
-// UserRateLimit 按用户维度做数据面限流；Redis 故障时放行（可用性优先）。
-func UserRateLimit(s *service.Service, log *slog.Logger) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		user, ok := authctx.GetUser(c)
-		if !ok {
-			c.Next()
-			return
-		}
-		raw := s.Setting(c.Request.Context(), "rate_limit_user", s.Cfg.RateLimitUser)
-		rate, burst := RateLimit(raw, 60)
-		bucket := "user:" + strconv.FormatUint(user.ID, 10)
-		allowed, err := s.Store.Allow(c.Request.Context(), bucket, rate, burst, 1)
-		if err != nil {
-			log.Warn("rate limit backend error; fail open", "err", err)
-			c.Next()
-			return
-		}
-		if !allowed {
-			apperr.Abort(c, apperr.RateLimited("请求过于频繁，请稍后重试"))
-			return
-		}
-		c.Next()
 	}
 }
 
