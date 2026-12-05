@@ -55,3 +55,28 @@ func TestPricingSnapshot(t *testing.T) {
 		t.Fatal("snapshot should not be empty")
 	}
 }
+
+func TestCostForTokens(t *testing.T) {
+	s := &Service{}
+
+	// 成本未配置 → nil（未知），不能当成 0。
+	unknown := &model.ModelPricing{ModelRatio: 1, CompletionRatio: 1}
+	if got := s.CostForTokens(unknown, 100, 100); got != nil {
+		t.Fatalf("unconfigured cost = %v, want nil", *got)
+	}
+
+	// 上游免费：成本 0 但仍是“已知”。
+	free, completionFree := 0.0, 1.0
+	freePricing := &model.ModelPricing{CostModelRatio: &free, CostCompletionRatio: &completionFree}
+	if got := s.CostForTokens(freePricing, 1000, 1000); got == nil || *got != 0 {
+		t.Fatalf("free upstream cost = %v, want 0", got)
+	}
+
+	// 输入 0.02 USD/M、输出 0.08 USD/M → 倍率 0.01 / 4。
+	ratio, completionRatio := 0.01, 4.0
+	paid := &model.ModelPricing{CostModelRatio: &ratio, CostCompletionRatio: &completionRatio}
+	// 1M 输入 + 500K 输出 = 0.01*1e6 + 0.01*4*5e5 = 10000 + 20000 = 30000 quota
+	if got := s.CostForTokens(paid, 1_000_000, 500_000); got == nil || *got != 30000 {
+		t.Fatalf("paid upstream cost = %v, want 30000", got)
+	}
+}

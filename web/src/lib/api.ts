@@ -3,10 +3,12 @@ import type {
   AuthPayload,
   BackendAuditLog,
   BackendBatch,
+  BackendAdminPricing,
   BackendChannel,
   BackendDashboard,
   BackendChannelSuggestion,
   BackendLog,
+  BackendMargin,
   BackendModelAvailability,
   BackendPricing,
   BackendPublicSettings,
@@ -139,7 +141,7 @@ export const endpoints = {
     }),
 
   adminPricing: () =>
-    request<{ items: BackendPricing[] }>('/admin/pricing'),
+    request<{ items: BackendAdminPricing[] }>('/admin/pricing'),
   adminUpdatePricing: (
     modelName: string,
     input: {
@@ -147,9 +149,11 @@ export const endpoints = {
       completionRatio: number
       quotaPerCall: number
       enabled: boolean
+      costModelRatio: number | null
+      costCompletionRatio: number | null
     },
   ) =>
-    request<BackendPricing>('/admin/pricing', {
+    request<BackendAdminPricing>('/admin/pricing', {
       method: 'POST',
       json: { modelName, ...input },
     }),
@@ -186,6 +190,8 @@ export const endpoints = {
     request<Paginated<BackendAuditLog>>(withQuery('/admin/audit', params)),
 
   adminStats: () => request<BackendStats>('/admin/stats'),
+  adminMargin: (days = 30) =>
+    request<BackendMargin>(withQuery('/admin/stats/margin', { days })),
   adminSettings: () => request<Record<string, string>>('/admin/settings'),
   adminUpdateSettings: (updates: Record<string, string>) =>
     request<Record<string, string>>('/admin/settings', {

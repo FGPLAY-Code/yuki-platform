@@ -255,9 +255,13 @@
       "provider": "Provider",
       "input": "Input · $/1M",
       "output": "Output · $/1M",
+      "costInput": "Cost · input $/1M",
+      "costOutput": "Cost · output $/1M",
+      "margin": "Margin",
       "ratio": "Ratio",
       "status": "Status",
-      "save": "Save"
+      "save": "Save",
+      "marginHint": "Based on input price; output mix is not included"
     },
     "loading": "Loading pricing…",
     "empty": "No model pricing yet",
@@ -272,6 +276,7 @@
     "tip": {
       "label": "Note",
       "text": "Ratio = input price ÷ $0.50; the output ratio is derived automatically from output price ÷ input price. Price changes do not affect already-settled historical requests.",
+      "cost": "Leave cost empty when unknown; 0 means the upstream is free. Costs are visible to admins only and never returned by the public pricing API.",
       "audit": "Pricing changes are written to the audit log"
     },
     "toast": {
@@ -282,7 +287,57 @@
     },
     "error": {
       "inputInvalid": "Input price must be a non-negative number",
-      "outputInvalid": "Output price must be a non-negative number"
+      "outputInvalid": "Output price must be a non-negative number",
+      "costInputInvalid": "Input cost must be a non-negative number",
+      "costOutputInvalid": "Output cost must be a non-negative number",
+      "costOutputOnly": "Output cost cannot be set when input cost is 0"
+    }
+  },
+  "margin": {
+    "eyebrow": "Admin · Cost",
+    "title": "Cost & Margin",
+    "description": "Revenue, upstream cost and margin over the last {{days}} days. Only requests with a configured cost price count toward the margin rate.",
+    "loading": "Aggregating cost and margin…",
+    "loadError": "Unable to load margin data",
+    "retry": "Retry",
+    "period": "{{days}}d",
+    "stats": {
+      "revenue": "Revenue",
+      "revenueHint": "{{count}} successful requests (priced ones)",
+      "cost": "Upstream cost",
+      "costHint": "Summed from the cost snapshot recorded at settlement",
+      "margin": "Margin",
+      "marginHint": "Revenue minus upstream cost",
+      "marginLoss": "Cost exceeds revenue — adjust pricing",
+      "lossBadge": "Loss",
+      "lossLabel": "Needs attention",
+      "rate": "Margin rate",
+      "rateHint": "Margin ÷ revenue, priced requests only"
+    },
+    "unpriced": {
+      "badge": "Unpriced revenue",
+      "description": "Another {{amount}} of revenue came from requests without a cost price ({{count}} requests) and is excluded from the margin rate to avoid overstating margin."
+    },
+    "table": {
+      "model": "Model",
+      "requests": "Requests",
+      "revenue": "Revenue",
+      "cost": "Cost",
+      "margin": "Margin",
+      "rate": "Margin",
+      "costConfig": "Cost price",
+      "configured": "Configured",
+      "unconfigured": "Not set",
+      "unpriced": "{{count}} unpriced",
+      "unpricedTitle": "These {{count}} successful requests happened before a cost price was configured and are excluded from the margin rate"
+    },
+    "empty": {
+      "title": "No models to report yet",
+      "description": "Add models and cost prices under Pricing Management; margin appears here once traffic arrives."
+    },
+    "note": {
+      "label": "Method",
+      "text": "Cost is written to the usage log at settlement using the price snapshot in effect, so later price changes never rewrite history. Failed requests do not record upstream cost today (usage is unknown), so real margin may be slightly lower than shown."
     }
   },
   "redemptions": {

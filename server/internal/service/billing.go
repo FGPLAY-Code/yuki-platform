@@ -21,6 +21,7 @@ const holdTTL = 15 * time.Minute
 type SettleInput struct {
 	Hold             store.Hold
 	ActualQuota      int64
+	CostQuota        *int64
 	PromptTokens     int
 	CompletionTokens int
 	ChannelID        uint64
@@ -95,6 +96,32 @@ func (s *Service) QuotaForTokens(p *model.ModelPricing, promptTokens, completion
 		return 1
 	}
 	return int64(math.Ceil(value))
+}
+
+// CostForTokens 计算上游成本（quota 单位）。成本计价未配置时返回 nil，
+// 表示“成本未知”，不能当成 0 处理，否则毛利会被高估。
+func (s *Service) CostForTokens(p *model.ModelPricing, promptTokens, completionTokens int) *int64 {
+	if p == nil || p.CostModelRatio == nil {
+		return nil
+	}
+	ratio := *p.CostModelRatio
+	completionRatio := 1.0
+	if p.CostCompletionRatio != nil {
+		completionRatio = *p.CostCompletionRatio
+	}
+	if promptTokens < 0 {
+		promptTokens = 0
+	}
+	if completionTokens < 0 {
+		completionTokens = 0
+	}
+	value := float64(promptTokens)*ratio +
+		float64(completionTokens)*ratio*completionRatio
+	cost := int64(math.Round(value))
+	if cost < 0 {
+		cost = 0
+	}
+	return &cost
 }
 
 // EstimateQuota 计算预扣上界：prompt 估算 + max_tokens。
@@ -236,6 +263,7 @@ func (s *Service) Settle(ctx context.Context, in SettleInput) (charged, remainin
 			PromptTokens:     in.PromptTokens,
 			CompletionTokens: in.CompletionTokens,
 			Quota:            charged,
+			CostQuota:        in.CostQuota,
 			Content:          in.Content,
 			RequestID:        in.RequestID,
 			IP:               in.IP,

@@ -41,6 +41,11 @@ const AdminPricingPage = lazy(() =>
     default: m.AdminPricingPage,
   })),
 )
+const AdminMarginPage = lazy(() =>
+  import('@/features/admin/margin-page').then((m) => ({
+    default: m.AdminMarginPage,
+  })),
+)
 const AdminRedemptionsPage = lazy(() =>
   import('@/features/admin/redemptions-page').then((m) => ({
     default: m.AdminRedemptionsPage,
@@ -114,6 +119,7 @@ export const router = createBrowserRouter([
           { path: 'users', element: <AdminUsersPage /> },
           { path: 'channels', element: <AdminChannelsPage /> },
           { path: 'pricing', element: <AdminPricingPage /> },
+          { path: 'margin', element: <AdminMarginPage /> },
           { path: 'redemptions', element: <AdminRedemptionsPage /> },
           { path: 'logs', element: <AdminLogsPage /> },
           { path: 'settings', element: <AdminSettingsPage /> },

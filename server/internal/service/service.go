@@ -160,6 +160,13 @@ func (s *Service) seedPricing() error {
 		{ModelName: "step-5-preview", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 	}
 	// Select("*") 强制写入 0 值倍率，避免 GORM 套用数据库默认 1。
+	// 当前两个上游都是零现金成本（公益网关 / 免费代理），成本价按 0 初始化；
+	// 后续接入付费渠道时在计价管理里改成真实进货价即可。
+	costFree, costCompletion := 0.0, 1.0
+	for i := range rows {
+		rows[i].CostModelRatio = &costFree
+		rows[i].CostCompletionRatio = &costCompletion
+	}
 	return s.DB.Select("*").Create(&rows).Error
 }
 

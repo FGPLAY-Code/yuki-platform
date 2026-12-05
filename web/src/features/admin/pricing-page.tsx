@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import type { BackendPricing } from '@/types/backend'
+import type { BackendAdminPricing } from '@/types/backend'
 import type { Provider } from '@/types/api'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
@@ -29,19 +29,35 @@ interface PriceRow {
   provider: Provider
   input: string
   output: string
+  /** 上游成本（USD / 1M tokens），留空表示成本未知 */
+  costInput: string
+  costOutput: string
   enabled: boolean
   dirty: boolean
 }
 
-function toRows(items: BackendPricing[]): PriceRow[] {
+/** 成本倍率 → USD/M；null（未知）显示为空。 */
+function costUSD(ratio: number | null, completionRatio: number | null) {
+  if (ratio === null) return ''
+  if (completionRatio === null) return ''
+  return (ratio * completionRatio * 2).toFixed(2)
+}
+
+function priceUSD(ratio: number) {
+  return (ratio * 2).toFixed(2)
+}
+
+function toRows(items: BackendAdminPricing[]): PriceRow[] {
   return items.map((item) => {
     const meta = modelMeta(item.modelName)
     return {
       id: item.modelName,
       name: meta.displayName,
       provider: meta.provider,
-      input: (item.modelRatio * 2).toFixed(2),
-      output: (item.modelRatio * item.completionRatio * 2).toFixed(2),
+      input: priceUSD(item.modelRatio),
+      output: priceUSD(item.modelRatio * item.completionRatio),
+      costInput: item.costModelRatio === null ? '' : priceUSD(item.costModelRatio),
+      costOutput: costUSD(item.costModelRatio, item.costCompletionRatio),
       enabled: item.enabled,
       dirty: false,
     }
@@ -70,7 +86,11 @@ export function AdminPricingPage() {
 
   const dirtyCount = rows.filter((row) => row.dirty).length
 
-  function update(id: string, field: 'input' | 'output', value: string) {
+  function update(
+    id: string,
+    field: 'input' | 'output' | 'costInput' | 'costOutput',
+    value: string,
+  ) {
     setRows((list) =>
       list.map((row) =>
         row.id === id ? { ...row, [field]: value, dirty: true } : row,
@@ -87,11 +107,34 @@ export function AdminPricingPage() {
     if (!Number.isFinite(output) || output < 0) {
       throw new Error(t('pricing.error.outputInvalid'))
     }
+
+    const rawCostInput = row.costInput.trim()
+    const rawCostOutput = row.costOutput.trim()
+    let costModelRatio: number | null = null
+    let costCompletionRatio: number | null = null
+    if (rawCostInput !== '' || rawCostOutput !== '') {
+      const costInput = rawCostInput === '' ? 0 : Number(rawCostInput)
+      const costOutput = rawCostOutput === '' ? 0 : Number(rawCostOutput)
+      if (!Number.isFinite(costInput) || costInput < 0) {
+        throw new Error(t('pricing.error.costInputInvalid'))
+      }
+      if (!Number.isFinite(costOutput) || costOutput < 0) {
+        throw new Error(t('pricing.error.costOutputInvalid'))
+      }
+      if (costInput === 0 && costOutput > 0) {
+        throw new Error(t('pricing.error.costOutputOnly'))
+      }
+      costModelRatio = costInput / 2
+      costCompletionRatio = costInput > 0 ? costOutput / costInput : 1
+    }
+
     return {
       modelRatio: input / 2,
       completionRatio: input > 0 ? output / input : 1,
       quotaPerCall: 0,
       enabled: row.enabled,
+      costModelRatio,
+      costCompletionRatio,
     }
   }
 
@@ -172,6 +215,9 @@ export function AdminPricingPage() {
               <TableHead>{t('pricing.table.provider')}</TableHead>
               <TableHead>{t('pricing.table.input')}</TableHead>
               <TableHead>{t('pricing.table.output')}</TableHead>
+              <TableHead>{t('pricing.table.costInput')}</TableHead>
+              <TableHead>{t('pricing.table.costOutput')}</TableHead>
+              <TableHead>{t('pricing.table.margin')}</TableHead>
               <TableHead>{t('pricing.table.ratio')}</TableHead>
               <TableHead>{t('pricing.table.status')}</TableHead>
               <TableHead className="text-right">{t('pricing.table.save')}</TableHead>
@@ -181,7 +227,7 @@ export function AdminPricingPage() {
             {rows.length === 0 && (
               <TableRow className="hover:bg-transparent">
                 <TableCell
-                  colSpan={7}
+                  colSpan={10}
                   className="py-16 text-center text-[13px] text-fg-tertiary"
                 >
                   {pricingQuery.isLoading
@@ -194,6 +240,15 @@ export function AdminPricingPage() {
             )}
             {rows.map((row) => {
               const ratio = Number(row.input) / 2
+              const costConfigured =
+                row.costInput.trim() !== '' || row.costOutput.trim() !== ''
+              const price = Number(row.input)
+              const cost =
+                row.costInput.trim() === '' ? 0 : Number(row.costInput)
+              const margin =
+                costConfigured && Number.isFinite(price) && price > 0 && Number.isFinite(cost)
+                  ? ((price - cost) / price) * 100
+                  : null
               return (
                 <TableRow key={row.id}>
                   <TableCell>
@@ -228,6 +283,40 @@ export function AdminPricingPage() {
                       onChange={(value) => update(row.id, 'output', value)}
                       dirty={row.dirty}
                     />
+                  </TableCell>
+                  <TableCell>
+                    <PriceInput
+                      value={row.costInput}
+                      onChange={(value) => update(row.id, 'costInput', value)}
+                      dirty={row.dirty}
+                      width="w-20"
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <PriceInput
+                      value={row.costOutput}
+                      onChange={(value) => update(row.id, 'costOutput', value)}
+                      dirty={row.dirty}
+                      width="w-20"
+                    />
+                  </TableCell>
+                  <TableCell className="font-mono text-[12px] tabular">
+                    {margin === null ? (
+                      <span className="text-fg-tertiary">—</span>
+                    ) : (
+                      <span
+                        title={t('pricing.table.marginHint')}
+                        className={cn(
+                          margin < 0
+                            ? 'text-danger'
+                            : margin < 20
+                              ? 'text-warning'
+                              : 'text-success',
+                        )}
+                      >
+                        {margin.toFixed(1)}%
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="font-mono text-[12px] tabular text-fg-secondary">
                     ×{Number.isFinite(ratio) ? ratio.toFixed(4) : '—'}
@@ -265,6 +354,7 @@ export function AdminPricingPage() {
         <p className="text-[12px] text-fg-tertiary">
           {t('pricing.tip.text')}
         </p>
+        <p className="text-[12px] text-fg-tertiary">{t('pricing.tip.cost')}</p>
         <span className="ml-auto flex items-center gap-1.5 text-[11.5px] text-warning">
           <TriangleAlert className="size-3.5" />
           {t('pricing.tip.audit')}

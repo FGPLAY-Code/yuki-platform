@@ -150,21 +150,23 @@ type Redemption struct {
 
 // Log 控制台与计费流水（只增不改）。
 type Log struct {
-	ID               uint64    `gorm:"primaryKey" json:"id"`
-	Type             int       `gorm:"not null;index" json:"type"`
-	UserID           uint64    `gorm:"index" json:"userId"`
-	TokenID          uint64    `gorm:"index" json:"tokenId"`
-	ChannelID        uint64    `json:"channelId"`
-	ModelName        string    `gorm:"size:64" json:"modelName"`
-	PromptTokens     int       `json:"promptTokens"`
-	CompletionTokens int       `json:"completionTokens"`
-	Quota            int64     `json:"quota"`
-	Content          string    `gorm:"type:text" json:"content"`
-	RequestID        string    `gorm:"size:36;index" json:"requestId"`
-	IP               string    `gorm:"size:64" json:"ip"`
-	Status           int       `gorm:"not null;default:1" json:"status"`
-	LatencyMs        int       `json:"latencyMs"`
-	CreatedAt        time.Time `gorm:"index" json:"createdAt"`
+	ID               uint64 `gorm:"primaryKey" json:"id"`
+	Type             int    `gorm:"not null;index" json:"type"`
+	UserID           uint64 `gorm:"index" json:"userId"`
+	TokenID          uint64 `gorm:"index" json:"tokenId"`
+	ChannelID        uint64 `json:"channelId"`
+	ModelName        string `gorm:"size:64" json:"modelName"`
+	PromptTokens     int    `json:"promptTokens"`
+	CompletionTokens int    `json:"completionTokens"`
+	Quota            int64  `json:"quota"`
+	// CostQuota 是本次请求的上游成本（quota 单位）；未配置成本价时为 NULL。
+	CostQuota *int64    `json:"-"`
+	Content   string    `gorm:"type:text" json:"content"`
+	RequestID string    `gorm:"size:36;index" json:"requestId"`
+	IP        string    `gorm:"size:64" json:"ip"`
+	Status    int       `gorm:"not null;default:1" json:"status"`
+	LatencyMs int       `json:"latencyMs"`
+	CreatedAt time.Time `gorm:"index" json:"createdAt"`
 
 	// 以下字段由控制台查询时 JOIN 填充，不落库。
 	TokenName   string `gorm:"->;-:migration" json:"tokenName,omitempty"`
@@ -174,12 +176,16 @@ type Log struct {
 
 // ModelPricing 模型计价：prompt_tokens × model_ratio + completion × ratio × completion_ratio。
 type ModelPricing struct {
-	ModelName       string    `gorm:"primaryKey;size:64" json:"modelName"`
-	ModelRatio      float64   `gorm:"type:numeric(10,4);not null;default:1" json:"modelRatio"`
-	CompletionRatio float64   `gorm:"type:numeric(10,4);not null;default:1" json:"completionRatio"`
-	QuotaPerCall    int64     `gorm:"not null;default:0" json:"quotaPerCall"`
-	Enabled         bool      `gorm:"not null;default:true" json:"enabled"`
-	UpdatedAt       time.Time `json:"updatedAt"`
+	ModelName       string  `gorm:"primaryKey;size:64" json:"modelName"`
+	ModelRatio      float64 `gorm:"type:numeric(10,4);not null;default:1" json:"modelRatio"`
+	CompletionRatio float64 `gorm:"type:numeric(10,4);not null;default:1" json:"completionRatio"`
+	QuotaPerCall    int64   `gorm:"not null;default:0" json:"quotaPerCall"`
+	Enabled         bool    `gorm:"not null;default:true" json:"enabled"`
+	// 上游成本价，与售价同口径（quota per token）。0 表示上游免费；NULL 表示成本未知。
+	// 只允许出现在管理端 DTO 里，公开定价响应绝不能带出。
+	CostModelRatio      *float64  `gorm:"type:numeric(10,4)" json:"-"`
+	CostCompletionRatio *float64  `gorm:"type:numeric(10,4)" json:"-"`
+	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
 // Setting 站点配置 KV。

@@ -76,6 +76,21 @@ type PriceInput struct {
 	CompletionRatio float64 `json:"completionRatio"`
 	QuotaPerCall    int64   `json:"quotaPerCall"`
 	Enabled         bool    `json:"enabled"`
+	// 成本价可留空（null）表示未知；0 表示上游免费。
+	CostModelRatio      *float64 `json:"costModelRatio"`
+	CostCompletionRatio *float64 `json:"costCompletionRatio"`
+}
+
+// AdminPricing 是管理端计价视图，比公开 DTO 多出上游成本字段。
+type AdminPricing struct {
+	ModelName           string    `json:"modelName"`
+	ModelRatio          float64   `json:"modelRatio"`
+	CompletionRatio     float64   `json:"completionRatio"`
+	QuotaPerCall        int64     `json:"quotaPerCall"`
+	Enabled             bool      `json:"enabled"`
+	CostModelRatio      *float64  `json:"costModelRatio"`
+	CostCompletionRatio *float64  `json:"costCompletionRatio"`
+	UpdatedAt           time.Time `json:"updatedAt"`
 }
 
 // ── 用户管理 ─────────────────────────────────────────────
@@ -452,15 +467,17 @@ func (s *Service) PublicPricing(ctx context.Context) ([]model.ModelPricing, erro
 
 // ── 计价 ─────────────────────────────────────────────────
 
-func (s *Service) ListPricing(ctx context.Context) ([]model.ModelPricing, error) {
-	var rows []model.ModelPricing
-	if err := s.DB.WithContext(ctx).Order("model_name ASC").Find(&rows).Error; err != nil {
+func (s *Service) ListPricing(ctx context.Context) ([]AdminPricing, error) {
+	var rows []AdminPricing
+	if err := s.DB.WithContext(ctx).Model(&model.ModelPricing{}).
+		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, cost_model_ratio, cost_completion_ratio, updated_at").
+		Order("model_name ASC").Find(&rows).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	return rows, nil
 }
 
-func (s *Service) UpdatePricing(ctx context.Context, admin *model.User, modelName string, in PriceInput, ip string) (*model.ModelPricing, error) {
+func (s *Service) UpdatePricing(ctx context.Context, admin *model.User, modelName string, in PriceInput, ip string) (*AdminPricing, error) {
 	modelName = strings.TrimSpace(modelName)
 	if modelName == "" || len(modelName) > 64 {
 		return nil, apperr.Invalid("模型名不合法")
@@ -468,36 +485,52 @@ func (s *Service) UpdatePricing(ctx context.Context, admin *model.User, modelNam
 	if in.ModelRatio < 0 || in.CompletionRatio < 0 || in.QuotaPerCall < 0 {
 		return nil, apperr.Invalid("价格不能为负数")
 	}
-	row := model.ModelPricing{
-		ModelName:       modelName,
-		ModelRatio:      in.ModelRatio,
-		CompletionRatio: in.CompletionRatio,
-		QuotaPerCall:    in.QuotaPerCall,
-		Enabled:         in.Enabled,
-		UpdatedAt:       time.Now().UTC(),
+	if (in.CostModelRatio != nil && *in.CostModelRatio < 0) ||
+		(in.CostCompletionRatio != nil && *in.CostCompletionRatio < 0) {
+		return nil, apperr.Invalid("成本价不能为负数")
+	}
+	if in.CostCompletionRatio != nil && in.CostModelRatio == nil {
+		return nil, apperr.Invalid("设置输出成本前请先设置输入成本")
 	}
 	// 用显式 UPSERT，避免 GORM 对 0 值字段套用数据库默认 1（免费模型倍率必须能写 0）。
+	// 成本列允许 NULL，表示“成本未知”，与 0（上游免费）严格区分。
 	if err := s.DB.WithContext(ctx).Exec(`
-		INSERT INTO model_pricings (model_name, model_ratio, completion_ratio, quota_per_call, enabled, updated_at)
-		VALUES (?, ?, ?, ?, ?, now())
+		INSERT INTO model_pricings
+			(model_name, model_ratio, completion_ratio, quota_per_call, enabled,
+			 cost_model_ratio, cost_completion_ratio, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, now())
 		ON CONFLICT (model_name) DO UPDATE SET
 			model_ratio = EXCLUDED.model_ratio,
 			completion_ratio = EXCLUDED.completion_ratio,
 			quota_per_call = EXCLUDED.quota_per_call,
 			enabled = EXCLUDED.enabled,
+			cost_model_ratio = EXCLUDED.cost_model_ratio,
+			cost_completion_ratio = EXCLUDED.cost_completion_ratio,
 			updated_at = now()`,
-		row.ModelName, row.ModelRatio, row.CompletionRatio, row.QuotaPerCall, row.Enabled,
+		modelName, in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled,
+		in.CostModelRatio, in.CostCompletionRatio,
 	).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
-	if err := s.DB.WithContext(ctx).Where("model_name = ?", modelName).First(&row).Error; err != nil {
+	var row AdminPricing
+	if err := s.DB.WithContext(ctx).Model(&model.ModelPricing{}).
+		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, cost_model_ratio, cost_completion_ratio, updated_at").
+		Where("model_name = ?", modelName).First(&row).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	s.InvalidatePricing()
 	s.Audit(ctx, admin, "更新模型计价", modelName,
-		fmt.Sprintf("倍率 %.4f，补全倍率 %.4f，按次 %d，启用 %v",
-			in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled), ip)
+		fmt.Sprintf("倍率 %.4f，补全倍率 %.4f，按次 %d，启用 %v，成本 %s / %s",
+			in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled,
+			formatCostRatio(in.CostModelRatio), formatCostRatio(in.CostCompletionRatio)), ip)
 	return &row, nil
+}
+
+func formatCostRatio(v *float64) string {
+	if v == nil {
+		return "未知"
+	}
+	return fmt.Sprintf("%.4f", *v)
 }
 
 // DeletePricing 删除一个模型计价。

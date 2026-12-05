@@ -255,9 +255,13 @@
       "provider": "厂商",
       "input": "输入 · $/1M",
       "output": "输出 · $/1M",
+      "costInput": "成本 · 输入 $/1M",
+      "costOutput": "成本 · 输出 $/1M",
+      "margin": "毛利率",
       "ratio": "倍率",
       "status": "状态",
-      "save": "保存"
+      "save": "保存",
+      "marginHint": "按输入单价计算，未计入输出占比"
     },
     "loading": "正在加载计价…",
     "empty": "暂无模型计价",
@@ -272,6 +276,7 @@
     "tip": {
       "label": "提示",
       "text": "倍率 = 输入单价 ÷ $0.50；输出倍率由「输出价 ÷ 输入价」自动推导。修改价格不会影响已结算的历史请求。",
+      "cost": "成本价留空表示「成本未知」，0 表示上游免费；成本只对管理员可见，公开定价接口不会返回。",
       "audit": "计价变更将写入审计日志"
     },
     "toast": {
@@ -282,7 +287,57 @@
     },
     "error": {
       "inputInvalid": "输入价格必须是非负数字",
-      "outputInvalid": "输出价格必须是非负数字"
+      "outputInvalid": "输出价格必须是非负数字",
+      "costInputInvalid": "成本输入价必须是非负数字",
+      "costOutputInvalid": "成本输出价必须是非负数字",
+      "costOutputOnly": "输入成本为 0 时不能单独设置输出成本"
+    }
+  },
+  "margin": {
+    "eyebrow": "管理 · 成本",
+    "title": "成本与毛利",
+    "description": "近 {{days}} 天的收入、上游成本与毛利。只有已配置成本价的请求参与毛利率计算。",
+    "loading": "正在汇总成本与毛利…",
+    "loadError": "无法加载毛利数据",
+    "retry": "重试",
+    "period": "{{days}} 天",
+    "stats": {
+      "revenue": "收入",
+      "revenueHint": "{{count}} 次成功请求（已计入成本价的请求）",
+      "cost": "上游成本",
+      "costHint": "按结算时记录的成本价汇总",
+      "margin": "毛利",
+      "marginHint": "收入减去上游成本",
+      "marginLoss": "成本高于收入，需要调整定价",
+      "lossBadge": "亏损",
+      "lossLabel": "需要关注",
+      "rate": "毛利率",
+      "rateHint": "毛利 ÷ 收入，仅统计已配置成本价的请求"
+    },
+    "unpriced": {
+      "badge": "未计价收入",
+      "description": "另有 {{amount}} 收入来自未配置成本价的请求（{{count}} 次），未计入毛利率，避免高估毛利。"
+    },
+    "table": {
+      "model": "模型",
+      "requests": "请求",
+      "revenue": "收入",
+      "cost": "成本",
+      "margin": "毛利",
+      "rate": "毛利率",
+      "costConfig": "成本价",
+      "configured": "已配置",
+      "unconfigured": "未配置",
+      "unpriced": "{{count}} 笔未计价",
+      "unpricedTitle": "这 {{count}} 次成功请求发生在成本价配置之前，未计入毛利率"
+    },
+    "empty": {
+      "title": "还没有可统计的模型",
+      "description": "先到计价管理添加模型与成本价，产生调用后这里会显示毛利。"
+    },
+    "note": {
+      "label": "口径说明",
+      "text": "成本在结算时按当时的价格快照写入流水，事后调价不会改写历史毛利。失败请求目前不记录上游成本（上游用量未知），因此实际毛利可能略低于看板数值。"
     }
   },
   "redemptions": {

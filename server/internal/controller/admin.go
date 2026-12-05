@@ -2,6 +2,7 @@ package controller
 
 import (
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -388,6 +389,22 @@ func (h *Handler) AdminStats(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, stats)
+}
+
+// AdminMargin 返回近 N 天的收入、上游成本与毛利（默认 30 天，服务层上限 90 天）。
+func (h *Handler) AdminMargin(c *gin.Context) {
+	days := 30
+	if raw := c.Query("days"); raw != "" {
+		if parsed, err := strconv.Atoi(raw); err == nil {
+			days = parsed
+		}
+	}
+	summary, err := h.S.Margin(c.Request.Context(), days)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, summary)
 }
 
 // ── 站点设置 ─────────────────────────────────────────────

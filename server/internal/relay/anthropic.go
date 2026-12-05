@@ -244,6 +244,7 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 			usageSource = "estimated"
 		}
 		actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
+		costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
 		latency := int(time.Since(start).Milliseconds())
 
 		if updated := rewriteModel(respBody, req.Model); updated != nil {
@@ -251,7 +252,7 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		}
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-			Hold: *hold, ActualQuota: actual,
+			Hold: *hold, ActualQuota: actual, CostQuota: costQuota,
 			PromptTokens: promptTokens, CompletionTokens: completionTokens,
 			ChannelID: channel.ID, ModelName: req.Model, RequestID: requestID,
 			IP: c.ClientIP(), LatencyMs: latency,
@@ -416,8 +417,9 @@ func (h *Handler) anthropicStream(
 		streamErr = "客户端断开"
 	}
 	actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
+	costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
 	_, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-		Hold: hold, ActualQuota: actual,
+		Hold: hold, ActualQuota: actual, CostQuota: costQuota,
 		PromptTokens: promptTokens, CompletionTokens: completionTokens,
 		ChannelID: channelID, ModelName: downstreamModel, RequestID: requestID,
 		IP: c.ClientIP(), LatencyMs: latency,

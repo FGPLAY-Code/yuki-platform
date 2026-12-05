@@ -84,6 +84,40 @@ export interface BackendPricing {
   updatedAt: string
 }
 
+/** 管理端计价多出上游成本字段，公开定价接口永远不返回它们。 */
+export interface BackendAdminPricing extends BackendPricing {
+  /** null = 成本未知；0 = 上游免费 */
+  costModelRatio: number | null
+  costCompletionRatio: number | null
+}
+
+export interface BackendMarginModel {
+  modelName: string
+  requests: number
+  successRequests: number
+  revenue: number
+  cost: number
+  margin: number
+  marginRate: number
+  unpricedRequests: number
+  unpricedRevenue: number
+  costConfigured: boolean
+}
+
+export interface BackendMargin {
+  days: number
+  requests: number
+  successRequests: number
+  pricedRequests: number
+  revenue: number
+  cost: number
+  margin: number
+  marginRate: number
+  unpricedRequests: number
+  unpricedRevenue: number
+  models: BackendMarginModel[]
+}
+
 export interface BackendModelAvailability {
   name: string
   channels: number
