@@ -28,7 +28,7 @@ LLM API 网关后端：下游统一 OpenAI 协议接入，上游渠道转发，�
 | Claude 原生入口 | `POST /anthropic/v1/messages`，支持 `x-api-key` + `anthropic-version`、流式 `event:` 透传、模型名回写与统一计费 |
 | 协议探活 | 按渠道类型选择探活方式：OpenAI `GET /v1/models`、Claude/Gemini 各自 models 列表、Azure 1 token 补全 |
 | 指标 | Prometheus `/metrics` 独立回环端口：请求量、延迟直方图、Token、上游错误、活跃 SSE、TTFT、计费额度；`deploy/prometheus/rules.yml` 提供错误率/延迟/流堆积/额度突增告警规则 |
-| 在线调试 | `POST /api/user/playground/chat`：JWT 登录态直接扣用户额度，支持流式与非流式 |
+| 在线调试 | 不提供独立 Playground；API Key 创建页直接给出可执行 curl，文档提供各端点示例，避免「网站能跑但代码跑不通」的伪调试 |
 | 实时事件 | `GET /api/user/events` SSE：渠道自动禁用/恢复推送（管理员） |
 | 渠道调优 | `GET /api/admin/channel/suggestions` + `POST .../apply`：按近 7 天错误率/延迟建议权重 |
 
@@ -108,7 +108,6 @@ POST /anthropic/v1/messages  Claude 原生协议（Anthropic SDK: x-api-key）
 控制面（JWT，节选）：
 
 ```
-POST /api/user/playground/chat   登录态在线调试（只扣用户额度）
 GET  /api/user/events            控制台 SSE 事件流（渠道禁用/恢复）
 GET  /api/admin/channel/suggestions       权重调优建议
 POST /api/admin/channel/suggestions/apply 应用全部建议

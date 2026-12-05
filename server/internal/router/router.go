@@ -67,7 +67,6 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		user.GET("/log", h.UserLogs)
 		user.GET("/models", h.MyModels)
 		user.GET("/dashboard", h.Dashboard)
-		user.POST("/playground/chat", middleware.UserRateLimit(s, log), relayHandler.PlaygroundChat)
 		user.GET("/events", h.Events)
 	}
 

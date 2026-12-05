@@ -9,7 +9,6 @@ import {
   Network,
   Settings,
   SlidersHorizontal,
-  Sparkles,
   Tags,
   Ticket,
   Users,
@@ -27,7 +26,6 @@ export interface NavItem {
 /** 用户控制台：只放「接入与消费」相关入口，避免中转站式的管理面板感。 */
 export const consoleNav: NavItem[] = [
   { key: 'overview', to: '/dashboard', icon: LayoutDashboard },
-  { key: 'playground', to: '/playground', icon: Sparkles },
   { key: 'keys', to: '/keys', icon: KeyRound },
   { key: 'logs', to: '/logs', icon: BarChart3 },
   { key: 'billing', to: '/billing', icon: Wallet },

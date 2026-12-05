@@ -254,29 +254,6 @@ res = await call('/anthropic/v1/messages', {
 })
 check('anthropic rejects non-claude channel', res.status === 404 && res.json?.error?.code === 'MODEL_NOT_AVAILABLE')
 
-// M2：登录态 Playground（tokenID=0，只扣用户额度）
-res = await call('/api/user/playground/chat', {
-  method: 'POST',
-  token: access,
-  body: { model: 'gpt-4o', max_tokens: 64, messages: [{ role: 'user', content: 'hello' }] },
-})
-check(
-  'playground non-stream',
-  res.status === 200 && res.json?.choices?.[0]?.message?.content && res.json?.model === 'gpt-4o',
-)
-
-res = await call('/api/user/playground/chat', {
-  method: 'POST',
-  token: access,
-  body: {
-    model: 'gpt-4o',
-    max_tokens: 64,
-    stream: true,
-    messages: [{ role: 'user', content: 'hello' }],
-  },
-})
-check('playground stream', res.status === 200 && res.text.includes('data: [DONE]'))
-
 // 渠道调优建议接口（样本不足时应返回空数组）
 res = await call('/api/admin/channel/suggestions', { token: rootAccess })
 check(

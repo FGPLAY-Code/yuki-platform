@@ -143,7 +143,10 @@
       "description": "This is the only time the plaintext for this key will be shown. You cannot retrieve it after closing.",
       "warning": "<strong>Shown only once.</strong> Copy and store it somewhere safe — never commit it to a repository or share it publicly.",
       "encryption": "Upstream channel keys are encrypted with AES-256-GCM; user keys are stored irreversibly.",
-      "saved": "I've saved it"
+      "saved": "I've saved it",
+      "quickTest": "Quick test",
+      "copyCurl": "Copy command",
+      "quickHint": "Paste this into your terminal to verify the key, then swap in your own base URL and model."
     },
     "delete": {
       "title": "Delete key?",
@@ -457,35 +460,6 @@
       "description": "The current session's refresh token will be revoked. You will need to sign in again to use the console.",
       "confirm": "Sign out",
       "success": "Signed out"
-    }
-  },
-  "playground": {
-    "title": "Playground",
-    "description": "Test multi-protocol models with your account quota, streaming and tunable parameters.",
-    "eyebrow": "Live testing",
-    "clear": "Clear chat",
-    "empty": {
-      "title": "Start a test run",
-      "description": "Pick a model, enter a prompt, and verify the multi-protocol relay."
-    },
-    "inputPlaceholder": "Type a message, Ctrl/⌘ + Enter to send…",
-    "sendHint": "Ctrl/⌘ + Enter to send",
-    "usage": "{{prompt}} prompt · {{completion}} completion tokens",
-    "stop": "Stop",
-    "send": "Send",
-    "model": "Model",
-    "modelPlaceholder": "Select a model",
-    "system": "System prompt",
-    "systemPlaceholder": "Optional: set role and behavior",
-    "temperature": "Temperature",
-    "maxTokens": "Max tokens",
-    "stream": "Stream",
-    "streamHint": "Token-by-token SSE",
-    "billing": "Billing",
-    "billingHint": "Uses your account quota and settles by actual tokens; API key limits are untouched.",
-    "toast": {
-      "done": "Test completed",
-      "stopped": "Generation stopped"
     }
   },
   "docs": {

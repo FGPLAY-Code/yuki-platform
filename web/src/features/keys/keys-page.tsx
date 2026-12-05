@@ -72,6 +72,12 @@ export function KeysPage() {
   const queryClient = useQueryClient()
   const [createOpen, setCreateOpen] = useState(false)
   const [revealedKey, setRevealedKey] = useState<string | null>(null)
+  const quickCurl = revealedKey
+    ? `curl ${window.location.origin}/v1/chat/completions \\
+  -H "Authorization: Bearer ${revealedKey}" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"gpt-4o","messages":[{"role":"user","content":"Hello"}]}'`
+    : ''
   const [deleteTarget, setDeleteTarget] = useState<ApiKey | null>(null)
   const [renameTarget, setRenameTarget] = useState<ApiKey | null>(null)
   const [renameValue, setRenameValue] = useState('')
@@ -393,6 +399,21 @@ export function KeysPage() {
           <div className="mt-3 flex items-center gap-1.5 text-[11px] text-fg-tertiary">
             <ShieldCheck className="size-3.5" />
             {t('keys.reveal.encryption')}
+          </div>
+
+          <div className="mt-4 overflow-hidden rounded-control border border-border/70 bg-bg-input/80">
+            <div className="flex items-center justify-between border-b border-border/60 px-3 py-2">
+              <span className="text-[11px] font-medium text-fg-secondary">
+                {t('keys.reveal.quickTest')}
+              </span>
+              <CopyButton value={quickCurl} label={t('keys.reveal.copyCurl')} />
+            </div>
+            <pre className="whitespace-pre-wrap break-all p-3 font-mono text-[10.5px] leading-relaxed text-fg-secondary">
+              {quickCurl}
+            </pre>
+            <p className="border-t border-border/60 px-3 py-2 text-[10.5px] text-fg-tertiary">
+              {t('keys.reveal.quickHint')}
+            </p>
           </div>
 
           <DialogFooter>

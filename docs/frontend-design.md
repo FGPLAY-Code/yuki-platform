@@ -318,7 +318,7 @@ web/
 - i18n 双语基线、Docker 构建（nginx 静态 + /api 反代同域部署）
 
 ### M2 — 体验深化
-- Playground 在线调试（流式输出、参数面板、多模型对比）
+- 在线调试（已调整）：不保留独立 Playground 页面，改为 API Key 创建成功页的 ready-to-run curl + 文档端点示例 + 请求日志排错，避免「网站上能跑」但用户集成仍失败
 - Ctrl+K 命令面板、通知中心（WebSocket/SSE 推送渠道告警）
 - 管理总览实时化、用户 dashboard 高级统计、Reveal hover 全量铺开
 - Light 主题（token 覆盖组）

@@ -79,5 +79,5 @@ node tools/smoke.mjs
 
 ## 后续
 
-- **M2 已全部完成**：Claude/Gemini/Azure 适配器、Anthropic 透传、协议探活、Prometheus 指标与告警规则、Playground、SSE 通知、管理总览实时刷新、高级统计、渠道权重调优建议、Light 主题、Reveal hover 全量
+- **M2 已全部完成**：Claude/Gemini/Azure 适配器、Anthropic 透传、协议探活、Prometheus 指标与告警规则、SSE 通知、管理总览实时刷新、高级统计、渠道权重调优建议、Light 主题、Reveal hover 全量
 - M3：在线支付、日志分区、多节点、Responses API、images/audio、PWA、Sentry

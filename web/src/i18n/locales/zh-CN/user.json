@@ -143,7 +143,10 @@
       "description": "这是该密钥唯一的明文展示，关闭后将无法再次获取。",
       "warning": "<strong>仅此一次展示。</strong> 请立即复制并保存到安全位置，不要提交到代码仓库或公开渠道。",
       "encryption": "已使用 AES-256-GCM 加密上下游渠道密钥，用户密钥不可逆存储。",
-      "saved": "我已保存"
+      "saved": "我已保存",
+      "quickTest": "快速验证",
+      "copyCurl": "复制命令",
+      "quickHint": "把这段命令直接粘到终端，即可验证 Key 是否可用；之后换成你自己的 base_url 和模型。"
     },
     "delete": {
       "title": "删除密钥？",
@@ -457,35 +460,6 @@
       "description": "当前会话的刷新令牌将被吊销，你需要重新登录才能继续使用控制台。",
       "confirm": "确认退出",
       "success": "已退出登录"
-    }
-  },
-  "playground": {
-    "title": "Playground",
-    "description": "用登录额度直接调试多协议模型，支持流式输出与参数调整。",
-    "eyebrow": "在线调试",
-    "clear": "清空对话",
-    "empty": {
-      "title": "开始一次调试",
-      "description": "选择模型，输入提示词，验证多协议转发效果。"
-    },
-    "inputPlaceholder": "输入消息，Ctrl/⌘ + Enter 发送…",
-    "sendHint": "Ctrl/⌘ + Enter 发送",
-    "usage": "输入 {{prompt}} · 输出 {{completion}} tokens",
-    "stop": "停止",
-    "send": "发送",
-    "model": "模型",
-    "modelPlaceholder": "选择模型",
-    "system": "System Prompt",
-    "systemPlaceholder": "可选：设定模型角色与行为",
-    "temperature": "Temperature",
-    "maxTokens": "Max Tokens",
-    "stream": "流式输出",
-    "streamHint": "SSE 逐字返回",
-    "billing": "计费",
-    "billingHint": "使用当前登录账号的额度，按实际 token 结算，不消耗 API Key 限额。",
-    "toast": {
-      "done": "调试完成",
-      "stopped": "已停止生成"
     }
   },
   "docs": {

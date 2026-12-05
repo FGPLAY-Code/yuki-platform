@@ -12,7 +12,6 @@ import { AppShell } from '@/components/layout/app-shell'
 import { LoginPage } from '@/features/auth/login-page'
 import { RegisterPage } from '@/features/auth/register-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
-import { PlaygroundPage } from '@/features/playground/playground-page'
 import { KeysPage } from '@/features/keys/keys-page'
 import { LogsPage } from '@/features/logs/logs-page'
 import { PricingPage } from '@/features/pricing/pricing-page'
@@ -100,7 +99,6 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardPage /> },
-      { path: 'playground', element: <PlaygroundPage /> },
       { path: 'keys', element: <KeysPage /> },
       { path: 'logs', element: <LogsPage /> },
       { path: 'pricing', element: <PricingPage /> },
