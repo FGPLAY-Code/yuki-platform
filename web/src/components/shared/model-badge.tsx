@@ -3,10 +3,10 @@ import { cn } from '@/lib/utils'
 
 const providerTone: Record<string, string> = {
   OpenAI: 'bg-primary/70',
-  Azure: 'bg-info/70',
   Anthropic: 'bg-accent/70',
   Google: 'bg-success/70',
   DeepSeek: 'bg-warning/70',
+  Alibaba: 'bg-info/70',
 }
 
 export function ModelBadge({

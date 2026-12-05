@@ -4,9 +4,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BackendPricing } from '@/types/backend'
+import type { Provider } from '@/types/api'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
-import { modelMeta } from '@/lib/model-meta'
+import { modelMeta, providerLabel } from '@/lib/model-meta'
 import { StatusDot } from '@/components/shared/status-dot'
 import { PageHeader } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
@@ -25,7 +26,7 @@ import { cn } from '@/lib/utils'
 interface PriceRow {
   id: string
   name: string
-  provider: string
+  provider: Provider
   input: string
   output: string
   enabled: boolean
@@ -211,7 +212,9 @@ export function AdminPricingPage() {
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-[12px]">{row.provider}</TableCell>
+                  <TableCell className="text-[12px]">
+                    {providerLabel(row.provider)}
+                  </TableCell>
                   <TableCell>
                     <PriceInput
                       value={row.input}

@@ -180,6 +180,19 @@
   },
   "models": {
     "other": "Other",
+    "providers": {
+      "OpenAI": "OpenAI",
+      "Anthropic": "Anthropic",
+      "Google": "Google",
+      "DeepSeek": "DeepSeek",
+      "Zhipu": "Zhipu AI",
+      "Moonshot": "Moonshot AI",
+      "MiniMax": "MiniMax",
+      "Alibaba": "Alibaba Cloud",
+      "SenseNova": "SenseTime",
+      "iFlytek": "iFlytek",
+      "StepFun": "StepFun"
+    },
     "descriptions": {
       "gpt-4o": "Flagship multimodal model with balanced reasoning and vision.",
       "gpt-4o-mini": "Lightweight and cost-effective for high-volume text workloads.",
@@ -191,9 +204,9 @@
       "deepseek-v3": "Cost-effective open model for Chinese and code tasks.",
       "text-embedding-3-large": "3072-dimension vectors for retrieval and clustering.",
       "default": "Upstream model served through the unified Yuki OpenAI-compatible API.",
-      "groqQwen": "Qwen multimodal model on Groq with a 128K (131,072 tokens) context window.",
-      "groqOss20b": "OpenAI open-weight small model on Groq — fast for everyday tasks.",
-      "groqOss120b": "OpenAI open-weight large model for complex reasoning and code tasks."
+      "qwenMultimodal": "Qwen multimodal model with a 128K (131,072 tokens) context window.",
+      "oss20b": "OpenAI's small open-weight model — fast for everyday tasks.",
+      "oss120b": "OpenAI's large open-weight model for complex reasoning and code tasks."
     }
   }
 }

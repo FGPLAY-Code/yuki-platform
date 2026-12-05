@@ -54,13 +54,12 @@ export interface UsageLog {
   ip: string
 }
 
+/** 模型开发商（不是供给渠道）。 */
 export type Provider =
   | 'OpenAI'
-  | 'Azure'
   | 'Anthropic'
   | 'Google'
   | 'DeepSeek'
-  | 'Groq'
   | 'Zhipu'
   | 'Moonshot'
   | 'MiniMax'

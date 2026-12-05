@@ -63,17 +63,17 @@ const META: Record<string, ModelStaticMeta> = {
     contextK: 8,
   },
   'qwen/qwen3.8-27b': {
-    provider: 'Groq',
+    provider: 'Alibaba',
     category: 'vision',
     contextK: 128,
   },
   'openai/gpt-oss-20b': {
-    provider: 'Groq',
+    provider: 'OpenAI',
     category: 'chat',
     contextK: 128,
   },
   'openai/gpt-oss-120b': {
-    provider: 'Groq',
+    provider: 'OpenAI',
     category: 'chat',
     contextK: 128,
   },
@@ -95,9 +95,9 @@ const META: Record<string, ModelStaticMeta> = {
 }
 
 const DESCRIPTION_KEYS: Record<string, string> = {
-  'qwen/qwen3.8-27b': 'models.descriptions.groqQwen',
-  'openai/gpt-oss-20b': 'models.descriptions.groqOss20b',
-  'openai/gpt-oss-120b': 'models.descriptions.groqOss120b',
+  'qwen/qwen3.8-27b': 'models.descriptions.qwenMultimodal',
+  'openai/gpt-oss-20b': 'models.descriptions.oss20b',
+  'openai/gpt-oss-120b': 'models.descriptions.oss120b',
 }
 
 const DISPLAY_NAMES: Record<string, string> = {
@@ -127,6 +127,11 @@ export function modelMeta(id: string): ModelMeta {
       defaultValue: i18n.t('models.descriptions.default'),
     }),
   }
+}
+
+/** 对外只标注模型开发商，不暴露实际供给渠道（中转/云厂商）。 */
+export function providerLabel(provider: Provider): string {
+  return i18n.t(`models.providers.${provider}`, { defaultValue: provider })
 }
 
 /** quota → 展示用 USD；仅用于图表等需要美元数值的场景。 */

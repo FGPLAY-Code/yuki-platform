@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useUIStore } from '@/stores/ui'
 import { useAuthStore } from '@/stores/auth'
 import { endpoints } from '@/lib/api'
-import { modelMeta } from '@/lib/model-meta'
+import { modelMeta, providerLabel } from '@/lib/model-meta'
 import { navGroups } from '@/lib/nav'
 import { formatUSD } from '@/lib/format'
 import {
@@ -117,7 +117,7 @@ export function CommandPalette() {
                 return (
                   <Command.Item
                     key={item.modelName}
-                    value={`${t('commandPalette.modelsGroup')} ${meta.displayName} ${meta.provider}`}
+                    value={`${t('commandPalette.modelsGroup')} ${meta.displayName} ${meta.provider} ${providerLabel(meta.provider)}`}
                     onSelect={() => run('/pricing')}
                     className="flex h-9 cursor-default select-none items-center gap-2.5 rounded-[5px] px-2.5 text-[13px] text-fg-secondary data-[selected=true]:bg-white/[0.06] data-[selected=true]:text-fg"
                   >

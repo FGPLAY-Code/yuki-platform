@@ -7,6 +7,7 @@ import type { ModelCategory, PricingModel } from '@/types/api'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { toPricingModel } from '@/lib/adapters'
+import { providerLabel } from '@/lib/model-meta'
 import { formatUSD } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
@@ -25,7 +26,7 @@ const categories: { key: 'all' | ModelCategory; labelKey: string }[] = [
 ]
 
 export function PricingPage() {
-  const { t } = useTranslation('user')
+  const { t, i18n } = useTranslation('user')
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<'all' | ModelCategory>('all')
@@ -61,13 +62,15 @@ export function PricingPage() {
     return models.filter((model) => {
       if (category !== 'all' && model.category !== category) return false
       if (!q) return true
+      const developer = providerLabel(model.provider).toLowerCase()
       return (
         model.name.toLowerCase().includes(q) ||
         model.provider.toLowerCase().includes(q) ||
+        developer.includes(q) ||
         model.description.includes(q)
       )
     })
-  }, [models, search, category])
+  }, [models, search, category, i18n.language])
 
   if (pricingQuery.isLoading) {
     return (
@@ -220,7 +223,7 @@ function ModelCard({
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-fg-tertiary">
             <span className="size-1.5 rounded-full bg-primary/60" />
-            {model.provider}
+            {providerLabel(model.provider)}
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-fg-tertiary">
             <StatusDot tone={health.tone} />
