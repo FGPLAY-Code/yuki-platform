@@ -138,26 +138,26 @@ func (s *Service) seedPricing() error {
 		return nil
 	}
 	rows := []model.ModelPricing{
-		// Groq 免费模型；按 1 USD = 7.2 CNY 折算为平台倍率。
+		// 按 1 USD = 7.2 CNY 折算：modelRatio = CNY 输入价 / 14.4，completionRatio = 输出价 / 输入价。
 		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0.0833, CompletionRatio: 4.1667, Enabled: true},
 		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0.0104, CompletionRatio: 4, Enabled: true},
 		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0.0278, CompletionRatio: 2.5, Enabled: true},
-		// HCN Sec 聚合上游（测试期倍率 0，可在计价管理中调整）。
-		{ModelName: "DeepSeek-V4.1-Flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "glm-5.3", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "glm-5.3-flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "kimi-k3", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "kimi-k3.1-pro", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "MiniMax-M3.1-Flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		// HCN Sec 公益网关：价格按人民币目录价折算；上游现金成本为 0。
+		{ModelName: "DeepSeek-V4.1-Flash", ModelRatio: 0.0868, CompletionRatio: 4, Enabled: true},
+		{ModelName: "glm-5.3", ModelRatio: 0.2778, CompletionRatio: 5, Enabled: true},
+		{ModelName: "glm-5.3-flash", ModelRatio: 0.0694, CompletionRatio: 3, Enabled: true},
+		{ModelName: "kimi-k3", ModelRatio: 1.3889, CompletionRatio: 3.75, Enabled: true},
+		{ModelName: "kimi-k3.1-pro", ModelRatio: 0.8333, CompletionRatio: 5, Enabled: true},
+		{ModelName: "MiniMax-M3.1-Flash", ModelRatio: 0.0694, CompletionRatio: 4, Enabled: true},
 		{ModelName: "Qwen3-Embedding-8B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "Qwen3.6-35B-A3B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "Qwen3.8-27B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "Qwen3.8-Flash-Next", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "sensenova-6.8-flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "sensenova-6.8-flash-lite", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "spark-x2.5", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "step-5", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
-		{ModelName: "step-5-preview", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "Qwen3.6-35B-A3B", ModelRatio: 0.0694, CompletionRatio: 5, Enabled: true},
+		{ModelName: "Qwen3.8-27B", ModelRatio: 0.1736, CompletionRatio: 4, Enabled: true},
+		{ModelName: "Qwen3.8-Flash-Next", ModelRatio: 0.0694, CompletionRatio: 3, Enabled: true},
+		{ModelName: "sensenova-6.8-flash", ModelRatio: 0.1389, CompletionRatio: 4, Enabled: true},
+		{ModelName: "sensenova-6.8-flash-lite", ModelRatio: 0.0347, CompletionRatio: 5, Enabled: true},
+		{ModelName: "spark-x2.5", ModelRatio: 0.1042, CompletionRatio: 4, Enabled: true},
+		{ModelName: "step-5", ModelRatio: 0.4514, CompletionRatio: 2.7692, Enabled: true},
+		{ModelName: "step-5-preview", ModelRatio: 0.4514, CompletionRatio: 2.7692, Enabled: true},
 	}
 	// Select("*") 强制写入 0 值倍率，避免 GORM 套用数据库默认 1。
 	// 当前两个上游都是零现金成本（公益网关 / 免费代理），成本价按 0 初始化；
