@@ -67,7 +67,7 @@ func defaults() *Config {
 		MetricsPort:           9090,
 		RegisterEnabled:       true,
 		RegisterGiftQuota:     500_000,
-		MaxConcurrencyUser:    1,
+		MaxConcurrencyUser:    2,
 		RateLimitIP:           "20/min",
 		InitRootUsername:      "root",
 	}
