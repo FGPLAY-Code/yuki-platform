@@ -54,7 +54,20 @@ export interface UsageLog {
   ip: string
 }
 
-export type Provider = 'OpenAI' | 'Azure' | 'Anthropic' | 'Google' | 'DeepSeek' | 'Groq'
+export type Provider =
+  | 'OpenAI'
+  | 'Azure'
+  | 'Anthropic'
+  | 'Google'
+  | 'DeepSeek'
+  | 'Groq'
+  | 'Zhipu'
+  | 'Moonshot'
+  | 'MiniMax'
+  | 'Alibaba'
+  | 'SenseNova'
+  | 'iFlytek'
+  | 'StepFun'
 export type ModelCategory = 'chat' | 'vision' | 'embedding'
 export type Health = 'healthy' | 'degraded' | 'down'
 

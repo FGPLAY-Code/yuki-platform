@@ -77,6 +77,21 @@ const META: Record<string, ModelStaticMeta> = {
     category: 'chat',
     contextK: 128,
   },
+  'DeepSeek-V4.1-Flash': { provider: 'DeepSeek', category: 'chat', contextK: 0 },
+  'glm-5.3': { provider: 'Zhipu', category: 'chat', contextK: 0 },
+  'glm-5.3-flash': { provider: 'Zhipu', category: 'chat', contextK: 0 },
+  'kimi-k3': { provider: 'Moonshot', category: 'chat', contextK: 0 },
+  'kimi-k3.1-pro': { provider: 'Moonshot', category: 'chat', contextK: 0 },
+  'MiniMax-M3.1-Flash': { provider: 'MiniMax', category: 'chat', contextK: 0 },
+  'Qwen3-Embedding-8B': { provider: 'Alibaba', category: 'embedding', contextK: 0 },
+  'Qwen3.6-35B-A3B': { provider: 'Alibaba', category: 'chat', contextK: 0 },
+  'Qwen3.8-27B': { provider: 'Alibaba', category: 'chat', contextK: 0 },
+  'Qwen3.8-Flash-Next': { provider: 'Alibaba', category: 'chat', contextK: 0 },
+  'sensenova-6.8-flash': { provider: 'SenseNova', category: 'chat', contextK: 0 },
+  'sensenova-6.8-flash-lite': { provider: 'SenseNova', category: 'chat', contextK: 0 },
+  'spark-x2.5': { provider: 'iFlytek', category: 'chat', contextK: 0 },
+  'step-5': { provider: 'StepFun', category: 'chat', contextK: 0 },
+  'step-5-preview': { provider: 'StepFun', category: 'chat', contextK: 0 },
 }
 
 const DESCRIPTION_KEYS: Record<string, string> = {

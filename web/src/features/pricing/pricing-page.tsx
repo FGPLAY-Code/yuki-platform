@@ -258,15 +258,19 @@ function ModelCard({
       </div>
 
       <div className="mt-auto flex items-center gap-3 border-t border-border/60 px-5 py-2.5">
-        <span className="font-mono text-[11px] tabular text-fg-tertiary">
-          {t('pricing.context', {
-            value:
-              model.contextK >= 1000
-                ? `${(model.contextK / 1000).toFixed(1)}M`
-                : `${model.contextK}K`,
-          })}
-        </span>
-        <span className="h-3 w-px bg-border" />
+        {model.contextK > 0 && (
+          <>
+            <span className="font-mono text-[11px] tabular text-fg-tertiary">
+              {t('pricing.context', {
+                value:
+                  model.contextK >= 1000
+                    ? `${(model.contextK / 1000).toFixed(1)}M`
+                    : `${model.contextK}K`,
+              })}
+            </span>
+            <span className="h-3 w-px bg-border" />
+          </>
+        )}
         <span className="font-mono text-[11px] tabular text-fg-tertiary">
           {t('pricing.ratio', { value: model.ratio })}
         </span>

@@ -142,6 +142,22 @@ func (s *Service) seedPricing() error {
 		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		// HCN Sec 聚合上游（测试期倍率 0，可在计价管理中调整）。
+		{ModelName: "DeepSeek-V4.1-Flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "glm-5.3", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "glm-5.3-flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "kimi-k3", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "kimi-k3.1-pro", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "MiniMax-M3.1-Flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "Qwen3-Embedding-8B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "Qwen3.6-35B-A3B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "Qwen3.8-27B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "Qwen3.8-Flash-Next", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "sensenova-6.8-flash", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "sensenova-6.8-flash-lite", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "spark-x2.5", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "step-5", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
+		{ModelName: "step-5-preview", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 	}
 	return s.DB.Create(&rows).Error
 }
