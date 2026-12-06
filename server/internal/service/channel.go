@@ -178,6 +178,17 @@ func (s *Service) TestChannel(ctx context.Context, ch *model.Channel) (*TestResu
 	client := &http.Client{Timeout: 15 * time.Second}
 	start := time.Now()
 	resp, err := client.Do(req)
+	// 有些 OpenAI 兼容上游（如 Cloudflare Workers AI）不提供 /models：
+	// 返回 404/405 时退化为 1 token 的 chat 探活，避免把这类渠道误判为不可用。
+	if err == nil && resp != nil &&
+		(resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusMethodNotAllowed) &&
+		(ch.Type == model.ChannelTypeOpenAI || ch.Type == model.ChannelTypeCustom) {
+		_ = resp.Body.Close()
+		if fallback, ferr := channelChatProbe(ch, string(key)); ferr == nil {
+			start = time.Now()
+			resp, err = client.Do(fallback.WithContext(ctx))
+		}
+	}
 	latency := int(time.Since(start).Milliseconds())
 	now := time.Now().UTC()
 
@@ -650,6 +661,32 @@ func channelProbe(ch *model.Channel, key string) (*http.Request, error) {
 		req.Header.Set("Authorization", "Bearer "+key)
 		return req, nil
 	}
+}
+
+// channelChatProbe 用于不提供 /models 的 OpenAI 兼容上游：发一条 1 token 的补全请求。
+func channelChatProbe(ch *model.Channel, key string) (*http.Request, error) {
+	probeModel := strings.TrimSpace(ch.TestModel)
+	if probeModel == "" && len(ch.Models) > 0 {
+		probeModel = ch.Models[0]
+	}
+	if probeModel == "" {
+		probeModel = "gpt-4o"
+	}
+	if mapped := ch.ModelMapping.StringMap()[probeModel]; mapped != "" {
+		probeModel = mapped
+	}
+	target, err := joinUpstreamURL(ch.BaseURL, "/chat/completions")
+	if err != nil {
+		return nil, err
+	}
+	body := fmt.Sprintf(`{"model":%q,"messages":[{"role":"user","content":"ping"}],"max_tokens":1}`, probeModel)
+	req, err := http.NewRequest(http.MethodPost, target, strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+key)
+	return req, nil
 }
 
 func uniqueStrings(values []string) []string {
