@@ -173,9 +173,10 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 			return
 		}
 		if resp.StatusCode >= 400 {
-			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
+			errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024))
 			_ = resp.Body.Close()
 			status := resp.StatusCode
+			h.logUpstreamRejection(channel.ID, status, errBody)
 			metrics.IncUpstreamErrorCode(channel.Type, status)
 			retryable := status >= 500 || status == 429 || status == 401 || status == 403 || status == 404
 			if retryable && attempt < attempts {

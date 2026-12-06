@@ -182,9 +182,10 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		}
 
 		if resp.StatusCode >= 400 {
-			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
+			errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024))
 			_ = resp.Body.Close()
 			status := resp.StatusCode
+			h.logUpstreamRejection(channel.ID, status, errBody)
 			metrics.IncUpstreamErrorCode(channel.Type, status)
 			retryable := status >= 500 || status == 429 || status == 401 || status == 403 || status == 404
 			if retryable && attempt < attempts {
@@ -368,8 +369,9 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		}
 		if resp.StatusCode >= 400 {
 			metrics.IncUpstreamErrorCode(channel.Type, resp.StatusCode)
-			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64*1024))
+			errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4*1024))
 			_ = resp.Body.Close()
+			h.logUpstreamRejection(channel.ID, resp.StatusCode, errBody)
 			if (resp.StatusCode >= 500 || resp.StatusCode == 429) && attempt < attempts {
 				exclude[channel.ID] = true
 				if !sleepCtx(c.Request.Context(), backoff(attempt)) {
@@ -624,6 +626,15 @@ func (h *Handler) failRequest(c *gin.Context, hold store.Hold, channelID uint64,
 	if err != nil {
 		h.Log.Error("refund failed", "err", err, "request_id", hold.RequestID)
 	}
+}
+
+// logUpstreamRejection 记录上游 4xx/5xx 的响应体摘要，便于判断是上游故障还是请求参数问题。
+func (h *Handler) logUpstreamRejection(channelID uint64, status int, body []byte) {
+	text := strings.TrimSpace(string(body))
+	if len(text) > 512 {
+		text = text[:512] + "…"
+	}
+	h.Log.Warn("upstream rejected", "channel", channelID, "status", status, "body", text)
 }
 
 func readBody(c *gin.Context) ([]byte, error) {
