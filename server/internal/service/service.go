@@ -139,7 +139,7 @@ func (s *Service) seedPricing() error {
 	}
 	rows := []model.ModelPricing{
 		// 按 1 USD = 7.2 CNY 折算：modelRatio = CNY 输入价 / 14.4，completionRatio = 输出价 / 输入价。
-		{ModelName: "qwen/qwen3.8-27b", ModelRatio: 0.0833, CompletionRatio: 4.1667, Enabled: true},
+		{ModelName: "Qwen3.8 27B Cloud", ModelRatio: 0.0833, CompletionRatio: 4.1667, Enabled: true},
 		{ModelName: "openai/gpt-oss-20b", ModelRatio: 0.0104, CompletionRatio: 4, Enabled: true},
 		{ModelName: "openai/gpt-oss-120b", ModelRatio: 0.0278, CompletionRatio: 2.5, Enabled: true},
 		// HCN Sec 公益网关：价格按人民币目录价折算；上游现金成本为 0。
@@ -151,7 +151,8 @@ func (s *Service) seedPricing() error {
 		{ModelName: "MiniMax-M3.1-Flash", ModelRatio: 0.0694, CompletionRatio: 4, Enabled: true},
 		{ModelName: "Qwen3-Embedding-8B", ModelRatio: 0, CompletionRatio: 0, Enabled: true},
 		{ModelName: "Qwen3.6-35B-A3B", ModelRatio: 0.0694, CompletionRatio: 5, Enabled: true},
-		{ModelName: "Qwen3.8-27B", ModelRatio: 0.1736, CompletionRatio: 4, Enabled: true},
+		{ModelName: "Qwen3.8 27B US", ModelRatio: 0.1736, CompletionRatio: 4, Enabled: true},
+		{ModelName: "Qwen3.8 27B", ModelRatio: 0.1736, CompletionRatio: 4, Enabled: true},
 		{ModelName: "Qwen3.8-Flash-Next", ModelRatio: 0.0694, CompletionRatio: 3, Enabled: true},
 		{ModelName: "sensenova-6.8-flash", ModelRatio: 0.1389, CompletionRatio: 4, Enabled: true},
 		{ModelName: "sensenova-6.8-flash-lite", ModelRatio: 0.0347, CompletionRatio: 5, Enabled: true},

@@ -62,11 +62,17 @@ const META: Record<string, ModelStaticMeta> = {
     category: 'embedding',
     contextK: 8,
   },
-  'qwen/qwen3.8-27b': {
+  'Qwen3.8 27B Cloud': {
     provider: 'Alibaba',
     category: 'vision',
     contextK: 128,
   },
+  'Qwen3.8 27B US': {
+    provider: 'Alibaba',
+    category: 'vision',
+    contextK: 256,
+  },
+  'Qwen3.8 27B': { provider: 'Alibaba', category: 'chat', contextK: 0 },
   'openai/gpt-oss-20b': {
     provider: 'OpenAI',
     category: 'chat',
@@ -95,7 +101,9 @@ const META: Record<string, ModelStaticMeta> = {
 }
 
 const DESCRIPTION_KEYS: Record<string, string> = {
-  'qwen/qwen3.8-27b': 'models.descriptions.qwenMultimodal',
+  'Qwen3.8 27B Cloud': 'models.descriptions.qwenCloud',
+  'Qwen3.8 27B US': 'models.descriptions.qwenUS',
+  'Qwen3.8 27B': 'models.descriptions.qwenHCN',
   'openai/gpt-oss-20b': 'models.descriptions.oss20b',
   'openai/gpt-oss-120b': 'models.descriptions.oss120b',
 }
