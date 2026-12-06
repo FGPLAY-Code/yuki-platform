@@ -331,7 +331,9 @@
       "remaining": "剩余量",
       "resetAt": "重置时间 {{time}}",
       "tokens": "{{used}} / {{total}} tokens",
-      "quickStart": "快速接入"
+      "quickStart": "快速接入",
+      "refreshQuota": "刷新额度",
+      "refreshed": "已获取最新额度"
     },
     "teamEmpty": {
       "title": "团队版尚未开通",

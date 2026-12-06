@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { Info, RefreshCw, Sparkles, Users, Zap } from 'lucide-react'
@@ -38,7 +38,8 @@ export function TidePlanPage() {
   const [autoRenew, setAutoRenew] = useState(false)
   const [updatedAt, setUpdatedAt] = useState(() => new Date())
   const [refreshing, setRefreshing] = useState(false)
-  const plan = useMemo(demoPlan, [])
+  const [usageRefreshing, setUsageRefreshing] = useState(false)
+  const [plan, setPlan] = useState(demoPlan)
 
   const remainingDays = Math.max(
     0,
@@ -52,6 +53,18 @@ export function TidePlanPage() {
     window.setTimeout(() => {
       setUpdatedAt(new Date())
       setRefreshing(false)
+    }, 500)
+  }
+
+  /** 手动拉取最新额度（不做轮询）。订阅接口接入后这里改成真实请求。 */
+  function refreshUsage() {
+    if (usageRefreshing) return
+    setUsageRefreshing(true)
+    window.setTimeout(() => {
+      setPlan(demoPlan())
+      setUpdatedAt(new Date())
+      setUsageRefreshing(false)
+      toast.success(t('tidePlan.usage.refreshed'))
     }, 500)
   }
 
@@ -243,9 +256,20 @@ export function TidePlanPage() {
               </div>
             </div>
 
-            <p className="mt-8 text-[11px] text-fg-tertiary">
-              {t('tidePlan.previewHint')}
-            </p>
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[11px] text-fg-tertiary">
+                {t('tidePlan.previewHint')}
+              </p>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={usageRefreshing}
+                onClick={refreshUsage}
+              >
+                <RefreshCw className={cn(usageRefreshing && 'animate-spin')} />
+                {t('tidePlan.usage.refreshQuota')}
+              </Button>
+            </div>
           </Card>
         </div>
       )}

@@ -331,7 +331,9 @@
       "remaining": "Remaining",
       "resetAt": "Resets {{time}}",
       "tokens": "{{used}} / {{total}} tokens",
-      "quickStart": "Quick start"
+      "quickStart": "Quick start",
+      "refreshQuota": "Refresh quota",
+      "refreshed": "Quota refreshed"
     },
     "teamEmpty": {
       "title": "Team plan not activated",
