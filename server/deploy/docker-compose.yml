@@ -27,12 +27,14 @@ services:
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      test: ["CMD-SHELL", "redis-cli ping | grep PONG"]
       interval: 10s
       timeout: 5s
       retries: 10
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD_required}
+      # redis-cli 从环境变量读取密码，避免密码出现在命令行/进程列表。
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD_required}
 
   app:
     build:
@@ -70,12 +72,14 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-8080}:80"
+      # 默认只监听本机：启用 edge(Caddy TLS) 时不会额外暴露明文端口。
+      # 需要直连时用 docker compose -f ... -f override.yml 自行放开。
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
     depends_on:
       app:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
       interval: 15s
       timeout: 5s
       retries: 5

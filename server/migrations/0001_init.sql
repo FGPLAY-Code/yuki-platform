@@ -1,3 +1,5 @@
+-- ⚠️ 一次性初始化基线：本文件是 pg_dump 产物，不可重复执行（没有 IF NOT EXISTS）。
+--    仅用于全新数据库首次建库；已有库请按序号执行后续增量迁移。
 --
 -- PostgreSQL database dump
 --

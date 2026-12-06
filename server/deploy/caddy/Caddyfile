@@ -2,7 +2,7 @@
 	encode zstd gzip
 
 	# 静态站点与 API 同域：Caddy 只负责 TLS，路径分流交给 web 容器内的 nginx。
-	reverse_proxy web:80 {
+	reverse_proxy web:8080 {
 		header_up X-Forwarded-Proto {scheme}
 	}
 
@@ -10,6 +10,9 @@
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		-Server
 		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 	}
 
 	log {
