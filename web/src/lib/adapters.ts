@@ -22,7 +22,7 @@ import type {
   BackendTrendPoint,
   BackendUser,
 } from '@/types/backend'
-import { QUOTA_PER_USD } from './format'
+import { quotaToUSD } from './format'
 import { modelMeta } from './model-meta'
 import i18n from '@/i18n'
 
@@ -162,7 +162,7 @@ export function toBatch(raw: BackendBatch): RedemptionBatch {
   return {
     id: raw.batchNo,
     batchNo: raw.batchNo,
-    amount: raw.quota / QUOTA_PER_USD,
+    amount: quotaToUSD(raw.quota),
     count: raw.count,
     used: raw.used,
     status: raw.status,
@@ -190,7 +190,7 @@ export function toTrendUSD(
 ): TrendPoint[] {
   return (points ?? []).map((point) => ({
     label: point.label,
-    spend: point.spend / QUOTA_PER_USD,
+    spend: quotaToUSD(point.spend),
     requests: point.requests,
   }))
 }
@@ -200,6 +200,6 @@ export function toModelShareUSD(
 ) {
   return (rows ?? []).map((row) => ({
     name: row.name || i18n.t('models.other'),
-    amount: row.quota / QUOTA_PER_USD,
+    amount: quotaToUSD(row.quota),
   }))
 }

@@ -1,7 +1,20 @@
 import i18n from '@/i18n'
 
-/** quota int64 → 展示值。1 USD = 500,000 quota，全站唯一换算入口。 */
-export const QUOTA_PER_USD = 500_000
+/** quota 换算率来自后端 /api/settings/public 的 quotaPerUnit，启动时同步到这里。 */
+export const DEFAULT_QUOTA_PER_UNIT = 500_000
+
+let quotaPerUnit = DEFAULT_QUOTA_PER_UNIT
+
+/** 设置当前换算率；非法值忽略，避免把全站金额算成 NaN。 */
+export function setQuotaPerUnit(value: number) {
+  if (Number.isFinite(value) && value > 0) {
+    quotaPerUnit = value
+  }
+}
+
+export function getQuotaPerUnit() {
+  return quotaPerUnit
+}
 
 /** 当前语言（跟随 i18n），用于 Intl 的 locale。 */
 function currentLocale() {
@@ -40,7 +53,7 @@ function numberFormatter() {
 
 /** quota → "$12.45"（美元锚定；符号固定 $，数字格式跟随语言）。极小金额保留 4 位小数。 */
 export function formatQuota(quota: number) {
-  const usd = quota / QUOTA_PER_USD
+  const usd = quota / quotaPerUnit
   if (usd === 0) return '$0.00'
   if (Math.abs(usd) < 0.01) {
     return `$${usd.toFixed(4)}`
@@ -50,7 +63,7 @@ export function formatQuota(quota: number) {
 
 /** quota → 数值（用于图表 / 计算） */
 export function quotaToUSD(quota: number) {
-  return quota / QUOTA_PER_USD
+  return quota / quotaPerUnit
 }
 
 export function formatUSD(usd: number) {

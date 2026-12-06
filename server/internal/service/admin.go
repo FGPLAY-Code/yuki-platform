@@ -302,8 +302,12 @@ func (s *Service) ListLogs(ctx context.Context, f LogFilter) ([]model.Log, int64
 	return rows, total, nil
 }
 
-func (s *Service) ListAuditLogs(ctx context.Context, page, pageSize int) ([]model.AuditLog, int64, error) {
+func (s *Service) ListAuditLogs(ctx context.Context, page, pageSize int, query string) ([]model.AuditLog, int64, error) {
 	q := s.DB.WithContext(ctx).Model(&model.AuditLog{})
+	if keyword := strings.TrimSpace(query); keyword != "" {
+		like := "%" + keyword + "%"
+		q = q.Where("actor_name ILIKE ? OR action ILIKE ? OR target ILIKE ?", like, like, like)
+	}
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, apperr.Internal(err)

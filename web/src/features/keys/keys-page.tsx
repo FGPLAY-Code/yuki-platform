@@ -21,7 +21,7 @@ import { modelMeta } from '@/lib/model-meta'
 import {
   formatDate,
   formatQuota,
-  QUOTA_PER_USD,
+  getQuotaPerUnit,
 } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
 import { CopyButton } from '@/components/shared/copy-button'
@@ -227,13 +227,12 @@ export function KeysPage() {
                   </TableCell>
                   <TableCell>
                     <span className="inline-flex items-center gap-1.5">
-                      <code className="font-mono text-[11.5px] text-fg-secondary">
+                      <code
+                        className="font-mono text-[11.5px] text-fg-secondary"
+                        title={t('keys.prefixHint')}
+                      >
                         {key.prefix}
                       </code>
-                      <CopyButton
-                        value={key.prefix}
-                        label={t('keys.copyPrefix')}
-                      />
                     </span>
                   </TableCell>
                   <TableCell>
@@ -558,7 +557,7 @@ function CreateKeyDialog({
       await onCreated({
         name: name.trim(),
         unlimitedQuota: unlimited,
-        remainQuota: unlimited ? 0 : Math.round(amount * QUOTA_PER_USD),
+        remainQuota: unlimited ? 0 : Math.round(amount * getQuotaPerUnit()),
         modelLimits: allModels ? null : selectedModels,
         ipLimits: ipLimits.length ? ipLimits : null,
         expiredAt,

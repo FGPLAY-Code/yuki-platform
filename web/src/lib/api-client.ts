@@ -62,28 +62,31 @@ export function refreshSession(): Promise<{
 }
 
 async function doRefresh() {
+  let response: Response
   try {
-    const response = await fetch('/api/user/refresh', {
+    response = await fetch('/api/user/refresh', {
       method: 'POST',
       credentials: 'include',
       headers: { 'content-type': 'application/json' },
     })
-    if (!response.ok) {
-      clearAccessToken()
-      notifySessionExpired()
-      return null
-    }
-    const payload = (await response.json()) as {
-      accessToken: string
-      user: import('@/types/backend').BackendUser
-    }
-    setAccessToken(payload.accessToken)
-    return payload
   } catch {
-    clearAccessToken()
-    notifySessionExpired()
+    // 网络瞬断不是会话过期：不清 token、不广播登出，交给调用方按原错误提示。
     return null
   }
+  if (!response.ok) {
+    // 只有明确的 401/403 才判定会话失效，5xx 只当作这一次请求失败。
+    if (response.status === 401 || response.status === 403) {
+      clearAccessToken()
+      notifySessionExpired()
+    }
+    return null
+  }
+  const payload = (await response.json()) as {
+    accessToken: string
+    user: import('@/types/backend').BackendUser
+  }
+  setAccessToken(payload.accessToken)
+  return payload
 }
 
 function notifySessionExpired() {

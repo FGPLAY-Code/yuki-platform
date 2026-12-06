@@ -428,6 +428,12 @@
       "createdAt": "创建时间",
       "expiresAt": "过期时间",
       "note": "备注"
+    },
+    "voidConfirm": {
+      "title": "确认作废整批兑换码？",
+      "description": "批次 {{batch}} 中所有未使用的兑换码将立即失效，此操作不可撤销。",
+      "cancel": "取消",
+      "confirm": "确认作废"
     }
   },
   "logs": {
@@ -565,6 +571,9 @@
     "footerNote": "配置写入 PostgreSQL settings 表，保存后下一个请求立即生效",
     "concurrencyUser": "单用户并发上限",
     "concurrencyUserHint": "同时在途的模型请求数，0 = 不限制",
-    "rateLimitDesc": "模型请求不做每分钟或总量限制，只限制单用户并发；IP 限流用于未认证入口防刷"
+    "rateLimitDesc": "模型请求不做每分钟或总量限制，只限制单用户并发；IP 限流用于未认证入口防刷",
+    "error": {
+      "giftInvalid": "赠送额度必须是大于等于 0 的数字"
+    }
   }
 }

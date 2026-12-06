@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -15,7 +15,7 @@ import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
-import { QUOTA_PER_USD } from '@/lib/format'
+import { getQuotaPerUnit } from '@/lib/format'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -69,13 +69,16 @@ export function AdminSettingsPage() {
     queryFn: endpoints.adminSettings,
   })
 
+  const hydrated = useRef(false)
   useEffect(() => {
     const data = settingsQuery.data
-    if (!data) return
+    // 只在首次加载时回填；后台刷新不覆盖管理员正在编辑的表单。
+    if (!data || hydrated.current) return
+    hydrated.current = true
     setRegistration(data.register_enabled === 'true')
     setMaintenance(data.maintenance_mode === 'true')
     setGiftQuota(
-      (Number(data.register_gift_quota ?? '0') / QUOTA_PER_USD).toFixed(2),
+      (Number(data.register_gift_quota ?? '0') / getQuotaPerUnit()).toFixed(2),
     )
     setConcurrencyUser(data.concurrency_user ?? '1')
     setRateLimitIP(data.rate_limit_ip ?? '20/min')
@@ -86,11 +89,15 @@ export function AdminSettingsPage() {
   }, [settingsQuery.data])
 
   const saveMutation = useMutation({
-    mutationFn: () =>
-      endpoints.adminUpdateSettings({
+    mutationFn: () => {
+      const gift = Number(giftQuota)
+      if (giftQuota.trim() === '' || !Number.isFinite(gift) || gift < 0) {
+        throw new Error(t('settings.error.giftInvalid'))
+      }
+      return endpoints.adminUpdateSettings({
         register_enabled: String(registration),
         register_gift_quota: String(
-          Math.round((Number(giftQuota) || 0) * QUOTA_PER_USD),
+          Math.round((Number(giftQuota) || 0) * getQuotaPerUnit()),
         ),
         concurrency_user: concurrencyUser.trim() || '1',
         rate_limit_ip: rateLimitIP.trim() || '20/min',
@@ -99,7 +106,8 @@ export function AdminSettingsPage() {
         announcement,
         maintenance_mode: String(maintenance),
         audit_retention_days: retention,
-      }),
+      })
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] })
       void queryClient.invalidateQueries({ queryKey: ['settings', 'public'] })

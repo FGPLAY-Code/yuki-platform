@@ -372,7 +372,7 @@ func (h *Handler) AdminLogs(c *gin.Context) {
 
 func (h *Handler) AdminAuditLogs(c *gin.Context) {
 	page, pageSize := httpx.Pagination(c)
-	rows, total, err := h.S.ListAuditLogs(c.Request.Context(), page, pageSize)
+	rows, total, err := h.S.ListAuditLogs(c.Request.Context(), page, pageSize, c.Query("q"))
 	if err != nil {
 		fail(c, err)
 		return

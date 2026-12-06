@@ -9,12 +9,20 @@ import {
   TicketX,
   Wand2,
 } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
 import { toast } from 'sonner'
 import type { RedemptionBatch } from '@/types/api'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { toBatch } from '@/lib/adapters'
-import { formatDate, formatUSD } from '@/lib/format'
+import { formatDate, formatUSD, quotaToUSD } from '@/lib/format'
 import { copyText, downloadCSV } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
 import { SectionCard } from '@/components/shared/section-card'
@@ -52,6 +60,7 @@ export function AdminRedemptionsPage() {
   const [generated, setGenerated] = useState<string[] | null>(null)
   const [generatedBatchNo, setGeneratedBatchNo] = useState('')
   const [error, setError] = useState('')
+  const [voidTarget, setVoidTarget] = useState<RedemptionBatch | null>(null)
 
   const batchesQuery = useQuery({
     queryKey: ['admin', 'redemptions'],
@@ -73,7 +82,7 @@ export function AdminRedemptionsPage() {
       toast.success(t('redemptions.toast.generated', { count: batch.count }), {
         description: t('redemptions.toast.generatedDesc', {
           batch: batch.batchNo,
-          amount: formatUSD((batch.quota / 500_000) * batch.count),
+          amount: formatUSD(quotaToUSD(batch.quota) * batch.count),
         }),
       })
     },
@@ -436,7 +445,7 @@ export function AdminRedemptionsPage() {
                       size="sm"
                       className="h-7 px-2 text-[11.5px] text-fg-tertiary hover:text-danger"
                       disabled={batch.status === 'void'}
-                      onClick={() => void voidBatch(batch)}
+                      onClick={() => setVoidTarget(batch)}
                     >
                       <TicketX className="size-3" />
                       {t('redemptions.void')}
@@ -448,6 +457,39 @@ export function AdminRedemptionsPage() {
           </TableBody>
         </Table>
       </Card>
+
+      <Dialog
+        open={voidTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setVoidTarget(null)
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t('redemptions.voidConfirm.title')}</DialogTitle>
+            <DialogDescription>
+              {t('redemptions.voidConfirm.description', {
+                batch: voidTarget?.batchNo ?? '',
+              })}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setVoidTarget(null)}>
+              {t('redemptions.voidConfirm.cancel')}
+            </Button>
+            <Button
+              variant="danger-solid"
+              onClick={() => {
+                const target = voidTarget
+                setVoidTarget(null)
+                if (target) void voidBatch(target)
+              }}
+            >
+              {t('redemptions.voidConfirm.confirm')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   )
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -25,6 +25,14 @@ export function LoginPage() {
   const status = useAuthStore((s) => s.status)
   const login = useAuthStore((s) => s.login)
   const navigate = useNavigate()
+  const location = useLocation()
+  // 未登录被拦截时 RequireAuth 会把原路径放进 state.from，登录后回到那里。
+  const from =
+    typeof location.state === 'object' && location.state &&
+    'from' in location.state &&
+    typeof (location.state as { from?: unknown }).from === 'string'
+      ? (location.state as { from: string }).from
+      : '/dashboard'
   const [showPassword, setShowPassword] = useState(false)
 
   const loginSchema = useMemo(
@@ -47,7 +55,7 @@ export function LoginPage() {
 
   if (status === 'loading') return <AuthLoading />
   if (status === 'authenticated' && user) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to={from} replace />
   }
 
   async function onSubmit(values: LoginValues) {
@@ -59,7 +67,7 @@ export function LoginPage() {
             ? t('auth.welcomeToastAdmin')
             : t('auth.welcomeToastUser'),
       })
-      navigate('/dashboard', { replace: true })
+      navigate(from, { replace: true })
     } catch (error) {
       toast.error(errorMessage(error))
     }

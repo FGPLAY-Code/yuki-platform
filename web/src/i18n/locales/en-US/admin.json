@@ -428,6 +428,12 @@
       "createdAt": "Created At",
       "expiresAt": "Expires At",
       "note": "Note"
+    },
+    "voidConfirm": {
+      "title": "Void this entire batch?",
+      "description": "All unused codes in batch {{batch}} will be invalidated immediately. This cannot be undone.",
+      "cancel": "Cancel",
+      "confirm": "Void batch"
     }
   },
   "logs": {
@@ -565,6 +571,9 @@
     "footerNote": "Configuration is written to the PostgreSQL settings table and takes effect on the next request",
     "concurrencyUser": "Per-User Concurrency",
     "concurrencyUserHint": "In-flight model requests per user; 0 = unlimited",
-    "rateLimitDesc": "Model requests have no per-minute or total cap; only per-user concurrency is limited. The IP limit protects unauthenticated endpoints."
+    "rateLimitDesc": "Model requests have no per-minute or total cap; only per-user concurrency is limited. The IP limit protects unauthenticated endpoints.",
+    "error": {
+      "giftInvalid": "Gift quota must be a number greater than or equal to 0"
+    }
   }
 }

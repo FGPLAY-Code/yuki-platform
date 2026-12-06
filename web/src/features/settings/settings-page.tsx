@@ -5,7 +5,6 @@ import { useTranslation, Trans } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Camera,
-  Globe,
   Keyboard,
   Languages,
   LogOut,
@@ -22,8 +21,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
+import { Switch } from '@/components/ui/switch'
 import {
   Select,
   SelectContent,
@@ -80,8 +79,6 @@ export function SettingsPage() {
   const logout = useAuthStore((s) => s.logout)
   const applyUser = useAuthStore((s) => s.applyUser)
   const [logoutOpen, setLogoutOpen] = useState(false)
-  const [emailAlert, setEmailAlert] = useState(true)
-  const [channelAlert, setChannelAlert] = useState(true)
   const [username, setUsername] = useState('')
   const [email, setEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -429,41 +426,6 @@ export function SettingsPage() {
                 </Select>
               </div>
 
-              <Separator />
-
-              <div className="flex items-center justify-between gap-6">
-                <div className="flex items-start gap-3">
-                  <Globe className="mt-0.5 size-4 text-fg-tertiary" />
-                  <div>
-                    <div className="text-[13px] text-fg">
-                      {t('settings.preferences.timezone.title')}
-                    </div>
-                    <div className="text-[11.5px] text-fg-tertiary">
-                      {t('settings.preferences.timezone.description')}
-                    </div>
-                  </div>
-                </div>
-                <Select defaultValue="utc8">
-                  <SelectTrigger
-                    className="w-[180px]"
-                    aria-label={t('settings.preferences.timezone.title')}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="utc8">
-                      {t('settings.preferences.timezone.utc8')}
-                    </SelectItem>
-                    <SelectItem value="utc">UTC</SelectItem>
-                    <SelectItem value="utc-5">
-                      {t('settings.preferences.timezone.utcMinus5')}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <Separator />
-
               <div className="flex items-center justify-between gap-6">
                 <div className="flex items-start gap-3">
                   <Moon className="mt-0.5 size-4 text-fg-tertiary" />
@@ -498,43 +460,6 @@ export function SettingsPage() {
                     </SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <h3 className="text-[15px] font-semibold text-fg">
-              {t('settings.preferences.notifications.title')}
-            </h3>
-            <div className="mt-4 space-y-4">
-              <div className="flex items-center justify-between gap-6">
-                <div>
-                  <div className="text-[13px] text-fg">
-                    {t('settings.preferences.notifications.lowBalance.title')}
-                  </div>
-                  <div className="text-[11.5px] text-fg-tertiary">
-                    {t(
-                      'settings.preferences.notifications.lowBalance.description',
-                    )}
-                  </div>
-                </div>
-                <Switch checked={emailAlert} onCheckedChange={setEmailAlert} />
-              </div>
-              <div className="flex items-center justify-between gap-6">
-                <div>
-                  <div className="text-[13px] text-fg">
-                    {t('settings.preferences.notifications.channelStatus.title')}
-                  </div>
-                  <div className="text-[11.5px] text-fg-tertiary">
-                    {t(
-                      'settings.preferences.notifications.channelStatus.description',
-                    )}
-                  </div>
-                </div>
-                <Switch
-                  checked={channelAlert}
-                  onCheckedChange={setChannelAlert}
-                />
               </div>
             </div>
           </Card>

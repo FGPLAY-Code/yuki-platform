@@ -15,10 +15,12 @@ import { errorMessage } from '@/lib/api-client'
 import { toUsageLog } from '@/lib/adapters'
 import { modelMeta } from '@/lib/model-meta'
 import { downloadCSV } from '@/lib/utils'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
   formatCompact,
   formatFullDateTime,
   formatQuota,
+  quotaToUSD,
 } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
 import { CopyButton } from '@/components/shared/copy-button'
@@ -58,13 +60,14 @@ const PAGE_SIZE = 15
 export function LogsPage() {
   const { t, i18n } = useTranslation('user')
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [model, setModel] = useState('all')
   const [status, setStatus] = useState<'all' | LogStatus>('all')
   const [page, setPage] = useState(1)
   const [active, setActive] = useState<UsageLog | null>(null)
 
   const logsQuery = useQuery({
-    queryKey: ['logs', page, model, status, search],
+    queryKey: ['logs', page, model, status, debouncedSearch],
     queryFn: () =>
       endpoints.logs({
         page,
@@ -72,7 +75,7 @@ export function LogsPage() {
         model: model === 'all' ? undefined : model,
         status:
           status === 'all' ? undefined : status === 'success' ? 1 : 2,
-        requestId: search.trim() || undefined,
+        requestId: debouncedSearch.trim() || undefined,
       }),
   })
   const pricingQuery = useQuery({
@@ -119,7 +122,7 @@ export function LogsPage() {
           log.model,
           log.promptTokens,
           log.completionTokens,
-          (log.quota / 500_000).toFixed(4),
+          quotaToUSD(log.quota).toFixed(4),
           log.channel,
           log.keyName,
           log.status,
@@ -150,6 +153,7 @@ export function LogsPage() {
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value)
+                setPage(1)
                 setPage(1)
               }}
               placeholder={t('logs.filters.searchPlaceholder')}

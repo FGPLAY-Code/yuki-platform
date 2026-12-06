@@ -4,11 +4,33 @@ import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 function Sparkline({ points, className }: { points: number[]; className?: string }) {
+  const w = 96
+  const h = 28
+  // 空数组或单点会让坐标变成 NaN，这里直接不画线（新用户常见）。
+  if (points.length < 2) {
+    return (
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className={cn('h-7 w-24 overflow-visible', className)}
+        fill="none"
+        aria-hidden="true"
+      >
+        <line
+          x1="0"
+          y1={h - 3}
+          x2={w}
+          y2={h - 3}
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          opacity="0.35"
+        />
+      </svg>
+    )
+  }
   const max = Math.max(...points)
   const min = Math.min(...points)
   const range = max - min || 1
-  const w = 96
-  const h = 28
   const d = points
     .map((p, i) => {
       const x = (i / (points.length - 1)) * w

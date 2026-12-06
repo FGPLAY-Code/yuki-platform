@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
   Download,
   MoreHorizontal,
@@ -18,7 +19,7 @@ import {
   formatQuota,
   formatRelative,
   quotaToUSD,
-  QUOTA_PER_USD,
+  getQuotaPerUnit,
 } from '@/lib/format'
 import { downloadCSV } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
@@ -57,7 +58,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
@@ -73,6 +73,7 @@ export function AdminUsersPage() {
   const { t } = useTranslation('admin')
   const queryClient = useQueryClient()
   const [search, setSearch] = useState('')
+  const debouncedSearch = useDebouncedValue(search)
   const [group, setGroup] = useState<'all' | UserGroup>('all')
   const [status, setStatus] = useState<'all' | UserStatus>('all')
   const [page, setPage] = useState(1)
@@ -83,10 +84,10 @@ export function AdminUsersPage() {
   const [error, setError] = useState('')
 
   const usersQuery = useQuery({
-    queryKey: ['admin', 'users', search, group, status, page],
+    queryKey: ['admin', 'users', debouncedSearch, group, status, page],
     queryFn: () =>
       endpoints.adminUsers({
-        q: search.trim() || undefined,
+        q: debouncedSearch.trim() || undefined,
         group: group === 'all' ? undefined : group,
         status:
           status === 'all' ? undefined : status === 'active' ? 1 : 3,
@@ -142,7 +143,7 @@ export function AdminUsersPage() {
     setError('')
     updateMutation.mutate({
       id: quotaTarget.id,
-      deltaQuota: Math.round(value * QUOTA_PER_USD),
+      deltaQuota: Math.round(value * getQuotaPerUnit()),
       note: note.trim() || undefined,
     })
   }
@@ -204,6 +205,7 @@ export function AdminUsersPage() {
               onChange={(e) => {
                 setSearch(e.target.value)
                 setPage(1)
+                setPage(1)
               }}
               placeholder={t('users.searchPlaceholder')}
               className="h-8 w-[230px] pl-8 text-[12.5px]"
@@ -263,7 +265,7 @@ export function AdminUsersPage() {
           <TableBody>
             {rows.map((user) => {
               const meta = userStatusMap[user.status]
-              const low = user.quota < QUOTA_PER_USD
+              const low = user.quota < getQuotaPerUnit()
               return (
                 <TableRow key={user.id}>
                   <TableCell>
@@ -328,14 +330,6 @@ export function AdminUsersPage() {
                           <UserRound />
                           {t('users.actions.adjust')}
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onSelect={() =>
-                            toast(t('users.actions.resetPasswordToast'))
-                          }
-                        >
-                          {t('users.actions.resetPassword')}
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-danger focus:bg-danger-subtle focus:text-danger"
                           onSelect={() => setBanTarget(user)}

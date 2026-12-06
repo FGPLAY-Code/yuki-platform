@@ -7,11 +7,13 @@ import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { toAuditLog, toUsageLog } from '@/lib/adapters'
 import { modelMeta } from '@/lib/model-meta'
+import { useDebouncedValue } from '@/lib/use-debounced-value'
 import {
   formatCompact,
   formatDateTime,
   formatFullDateTime,
   formatQuota,
+  quotaToUSD,
 } from '@/lib/format'
 import { downloadCSV } from '@/lib/utils'
 import { PageHeader } from '@/components/shared/page-header'
@@ -72,13 +74,15 @@ export function AdminLogsPage() {
   const [flowPage, setFlowPage] = useState(1)
   const [auditSearch, setAuditSearch] = useState('')
   const [auditPage, setAuditPage] = useState(1)
+  const debouncedFlowSearch = useDebouncedValue(flowSearch)
+  const debouncedAuditSearch = useDebouncedValue(auditSearch)
 
   const flowQuery = useQuery({
     queryKey: [
       'admin',
       'logs',
       flowPage,
-      flowSearch,
+      debouncedFlowSearch,
       flowStatus,
       flowModel,
     ],
@@ -87,7 +91,7 @@ export function AdminLogsPage() {
         page: flowPage,
         pageSize: PAGE_SIZE,
         type: 2,
-        requestId: flowSearch.trim() || undefined,
+        requestId: debouncedFlowSearch.trim() || undefined,
         model: flowModel === 'all' ? undefined : flowModel,
         status:
           flowStatus === 'all'
@@ -98,9 +102,13 @@ export function AdminLogsPage() {
       }),
   })
   const auditQuery = useQuery({
-    queryKey: ['admin', 'audit', auditPage],
+    queryKey: ['admin', 'audit', auditPage, debouncedAuditSearch],
     queryFn: () =>
-      endpoints.adminAuditLogs({ page: auditPage, pageSize: PAGE_SIZE }),
+      endpoints.adminAuditLogs({
+        page: auditPage,
+        pageSize: PAGE_SIZE,
+        q: debouncedAuditSearch.trim() || undefined,
+      }),
   })
   const pricingQuery = useQuery({
     queryKey: ['admin', 'pricing'],
@@ -114,16 +122,7 @@ export function AdminLogsPage() {
   const auditAll = (auditQuery.data?.items ?? []).map(toAuditLog)
   const auditTotal = auditQuery.data?.total ?? 0
   const auditPages = Math.max(1, Math.ceil(auditTotal / PAGE_SIZE))
-  const auditRows = auditSearch.trim()
-    ? auditAll.filter((row) => {
-        const query = auditSearch.trim().toLowerCase()
-        return (
-          row.actor.toLowerCase().includes(query) ||
-          row.action.toLowerCase().includes(query) ||
-          row.target.toLowerCase().includes(query)
-        )
-      })
-    : auditAll
+  const auditRows = auditAll
   const modelOptions = (pricingQuery.data?.items ?? []).map((item) => ({
     id: item.modelName,
     name: modelMeta(item.modelName).displayName,
@@ -152,7 +151,7 @@ export function AdminLogsPage() {
           log.requestId,
           log.model,
           log.keyName,
-          (log.quota / 500_000).toFixed(4),
+          quotaToUSD(log.quota).toFixed(4),
           log.channel,
           log.status,
           log.latencyMs,
@@ -210,6 +209,7 @@ export function AdminLogsPage() {
                   value={flowSearch}
                   onChange={(e) => {
                     setFlowSearch(e.target.value)
+                    setFlowPage(1)
                     setFlowPage(1)
                   }}
                   placeholder={t('logs.flow.searchPlaceholder')}
@@ -360,7 +360,10 @@ export function AdminLogsPage() {
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-fg-tertiary" />
                 <Input
                   value={auditSearch}
-                  onChange={(e) => setAuditSearch(e.target.value)}
+                  onChange={(e) => {
+                    setAuditSearch(e.target.value)
+                    setAuditPage(1)
+                  }}
                   placeholder={t('logs.audit.searchPlaceholder')}
                   className="h-8 w-[260px] pl-8 text-[12.5px]"
                 />

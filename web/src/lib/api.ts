@@ -195,7 +195,7 @@ export const endpoints = {
     userId?: number
     requestId?: string
   }) => request<Paginated<BackendLog>>(withQuery('/admin/log', params)),
-  adminAuditLogs: (params?: { page?: number; pageSize?: number }) =>
+  adminAuditLogs: (params?: { page?: number; pageSize?: number; q?: string }) =>
     request<Paginated<BackendAuditLog>>(withQuery('/admin/audit', params)),
 
   adminStats: () => request<BackendStats>('/admin/stats'),

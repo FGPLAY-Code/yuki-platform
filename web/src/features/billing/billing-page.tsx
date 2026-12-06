@@ -24,17 +24,17 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { cn, downloadCSV } from '@/lib/utils'
-import { formatQuota } from '@/lib/format'
+import { formatQuota, quotaToUSD } from '@/lib/format'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import type { BackendLog } from '@/types/backend'
 
 type RechargeType = 'register' | 'redeem' | 'admin' | 'system'
 
-function rechargeType(content: string): RechargeType {
-  if (content.includes('注册')) return 'register'
-  if (content.includes('兑换码')) return 'redeem'
-  if (content.includes('管理员')) return 'admin'
+function rechargeType(row: BackendLog): RechargeType {
+  if (row.type === 3) return 'admin'
+  if (row.content.includes('注册')) return 'register'
+  if (row.content.includes('兑换码')) return 'redeem'
   return 'system'
 }
 
@@ -60,10 +60,20 @@ export function BillingPage() {
     queryKey: ['logs', 'recharge'],
     queryFn: () => endpoints.logs({ type: 1, page: 1, pageSize: 50 }),
   })
+  // 管理员调整额度（type=3）也是账单的一部分，用户同样应该看得到。
+  const adjustQuery = useQuery({
+    queryKey: ['logs', 'admin-adjust'],
+    queryFn: () => endpoints.logs({ type: 3, page: 1, pageSize: 50 }),
+  })
 
   const balance = selfQuery.data?.quota ?? 0
   const usedQuota = selfQuery.data?.usedQuota ?? 0
-  const topups: BackendLog[] = rechargeQuery.data?.items ?? []
+  const topups: BackendLog[] = [
+    ...(rechargeQuery.data?.items ?? []),
+    ...(adjustQuery.data?.items ?? []),
+  ].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
 
   const redeemMutation = useMutation({
     mutationFn: (value: string) => endpoints.redeem(value),
@@ -73,6 +83,7 @@ export function BillingPage() {
       setError('')
       void queryClient.invalidateQueries({ queryKey: ['self'] })
       void queryClient.invalidateQueries({ queryKey: ['logs', 'recharge'] })
+      void queryClient.invalidateQueries({ queryKey: ['logs', 'admin-adjust'] })
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
       toast.success(t('billing.redeem.success'), {
         description: t('billing.redeem.successDescription', {
@@ -109,8 +120,8 @@ export function BillingPage() {
       ],
       ...topups.map((row) => [
         row.createdAt,
-        t(`billing.type.${rechargeType(row.content)}`),
-        (row.quota / 500_000).toFixed(2),
+        t(`billing.type.${rechargeType(row)}`),
+        quotaToUSD(row.quota).toFixed(2),
         row.content,
       ]),
     ])
@@ -327,14 +338,14 @@ export function BillingPage() {
                 >
                   {rechargeQuery.isLoading
                     ? t('billing.records.loading')
-                    : rechargeQuery.isError
-                      ? errorMessage(rechargeQuery.error)
+                    : rechargeQuery.isError || adjustQuery.isError
+                      ? errorMessage(rechargeQuery.error ?? adjustQuery.error)
                       : t('billing.records.empty')}
                 </TableCell>
               </TableRow>
             )}
             {topups.map((row) => {
-              const type = rechargeType(row.content)
+              const type = rechargeType(row)
               return (
                 <TableRow key={row.id}>
                   <TableCell className="font-mono text-[11.5px] tabular text-fg-tertiary">

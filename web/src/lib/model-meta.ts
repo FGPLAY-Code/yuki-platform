@@ -1,5 +1,5 @@
 import i18n from '@/i18n'
-import { QUOTA_PER_USD } from './format'
+import { quotaToUSD } from './format'
 import type { Provider, ModelCategory } from '@/types/api'
 
 export interface ModelMeta {
@@ -123,11 +123,23 @@ const DISPLAY_NAMES: Record<string, string> = {
   'openai/gpt-oss-120b': 'GPT-OSS 120B',
 }
 
+// 上游原始 ID 可能带厂商前缀（qwen/...、openai/...）或大小写不同，
+// 先按原样匹配，再退化到去前缀/忽略大小写，避免显示错误厂商。
+function resolveMetaKey(id: string): string {
+  if (META[id]) return id
+  const tail = id.includes('/') ? id.slice(id.lastIndexOf('/') + 1) : id
+  if (META[tail]) return tail
+  const lower = tail.toLowerCase()
+  return Object.keys(META).find((key) => key.toLowerCase() === lower) ?? id
+}
+
 export function modelMeta(id: string): ModelMeta {
-  const meta = META[id]
-  const descriptionKey = DESCRIPTION_KEYS[id] ?? `models.descriptions.${id}`
+  const key = resolveMetaKey(id)
+  const meta = META[key]
+  const descriptionKey =
+    DESCRIPTION_KEYS[id] ?? DESCRIPTION_KEYS[key] ?? `models.descriptions.${key}`
   return {
-    displayName: DISPLAY_NAMES[id] ?? id,
+    displayName: DISPLAY_NAMES[id] ?? DISPLAY_NAMES[key] ?? id,
     provider: meta?.provider ?? 'OpenAI',
     category: meta?.category ?? 'chat',
     contextK: meta?.contextK ?? 128,
@@ -144,5 +156,5 @@ export function providerLabel(provider: Provider): string {
 
 /** quota → 展示用 USD；仅用于图表等需要美元数值的场景。 */
 export function quotaToUSDValue(quota: number) {
-  return quota / QUOTA_PER_USD
+  return quotaToUSD(quota)
 }

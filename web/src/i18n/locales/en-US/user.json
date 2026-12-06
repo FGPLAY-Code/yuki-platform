@@ -190,7 +190,8 @@
         "modelRequired": "Select at least one model or allow all models",
         "quotaRequired": "Limited keys require a quota greater than 0"
       }
-    }
+    },
+    "prefixHint": "The full key is shown only once at creation; the list shows the prefix. Create a new key if you lost it."
   },
   "logs": {
     "title": "Usage logs",
