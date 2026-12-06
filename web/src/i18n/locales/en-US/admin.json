@@ -522,7 +522,8 @@
       "target": "Target",
       "detail": "Details",
       "ip": "IP"
-    }
+    },
+    "exportTruncated": "Export capped at {{count}} rows; narrow the filters to export everything"
   },
   "settings": {
     "eyebrow": "Admin · Site",

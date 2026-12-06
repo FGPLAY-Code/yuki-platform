@@ -133,51 +133,114 @@ export function AdminLogsPage() {
     return key ? t(key) : action
   }
 
-  function exportCurrent() {
-    if (tab === 'flow') {
-      downloadCSV('yuki-platform-logs.csv', [
-        [
-          t('logs.csv.flowTime'),
-          t('logs.csv.requestId'),
-          t('logs.csv.model'),
-          t('logs.csv.key'),
-          t('logs.csv.spendUsd'),
-          t('logs.csv.channel'),
-          t('logs.csv.status'),
-          t('logs.csv.latencyMs'),
-        ],
-        ...flowRows.map((log) => [
-          log.createdAt,
-          log.requestId,
-          log.model,
-          log.keyName,
-          quotaToUSD(log.quota).toFixed(4),
-          log.channel,
-          log.status,
-          log.latencyMs,
-        ]),
-      ])
-    } else {
-      downloadCSV('yuki-audit-logs.csv', [
-        [
-          t('logs.csv.auditTime'),
-          t('logs.csv.actor'),
-          t('logs.csv.action'),
-          t('logs.csv.target'),
-          t('logs.csv.detail'),
-          t('logs.csv.ip'),
-        ],
-        ...auditRows.map((row) => [
-          row.createdAt,
-          row.actor,
-          row.action,
-          row.target,
-          row.detail,
-          row.ip,
-        ]),
-      ])
+  async function exportCurrent() {
+    // 导出当前筛选下的全部匹配记录（分页拉取，最多 1000 条），而不是只导出当前页。
+    const EXPORT_PAGE_SIZE = 100
+    const EXPORT_MAX_ROWS = 1000
+    const truncatedAt = (count: number, total: number) =>
+      count >= EXPORT_MAX_ROWS && total > count
+    try {
+      if (tab === 'flow') {
+        const collected: ReturnType<typeof toUsageLog>[] = []
+        let page = 1
+        let total = 0
+        for (;;) {
+          const result = await endpoints.adminLogs({
+            page,
+            pageSize: EXPORT_PAGE_SIZE,
+            type: 2,
+            requestId: debouncedFlowSearch.trim() || undefined,
+            model: flowModel === 'all' ? undefined : flowModel,
+            status:
+              flowStatus === 'all'
+                ? undefined
+                : flowStatus === 'success'
+                  ? 1
+                  : 2,
+          })
+          total = result.total
+          collected.push(...result.items.map(toUsageLog))
+          if (
+            result.items.length < EXPORT_PAGE_SIZE ||
+            collected.length >= total ||
+            collected.length >= EXPORT_MAX_ROWS
+          ) {
+            break
+          }
+          page += 1
+        }
+        downloadCSV('yuki-platform-logs.csv', [
+          [
+            t('logs.csv.flowTime'),
+            t('logs.csv.requestId'),
+            t('logs.csv.model'),
+            t('logs.csv.key'),
+            t('logs.csv.spendUsd'),
+            t('logs.csv.channel'),
+            t('logs.csv.status'),
+            t('logs.csv.latencyMs'),
+          ],
+          ...collected.map((log) => [
+            log.createdAt,
+            log.requestId,
+            log.model,
+            log.keyName,
+            quotaToUSD(log.quota).toFixed(4),
+            log.channel,
+            log.status,
+            log.latencyMs,
+          ]),
+        ])
+        if (truncatedAt(collected.length, total)) {
+          toast.info(t('logs.exportTruncated', { count: EXPORT_MAX_ROWS }))
+        }
+      } else {
+        const collected: ReturnType<typeof toAuditLog>[] = []
+        let page = 1
+        let total = 0
+        for (;;) {
+          const result = await endpoints.adminAuditLogs({
+            page,
+            pageSize: EXPORT_PAGE_SIZE,
+            q: debouncedAuditSearch.trim() || undefined,
+          })
+          total = result.total
+          collected.push(...result.items.map(toAuditLog))
+          if (
+            result.items.length < EXPORT_PAGE_SIZE ||
+            collected.length >= total ||
+            collected.length >= EXPORT_MAX_ROWS
+          ) {
+            break
+          }
+          page += 1
+        }
+        downloadCSV('yuki-audit-logs.csv', [
+          [
+            t('logs.csv.auditTime'),
+            t('logs.csv.actor'),
+            t('logs.csv.action'),
+            t('logs.csv.target'),
+            t('logs.csv.detail'),
+            t('logs.csv.ip'),
+          ],
+          ...collected.map((row) => [
+            row.createdAt,
+            row.actor,
+            row.action,
+            row.target,
+            row.detail,
+            row.ip,
+          ]),
+        ])
+        if (truncatedAt(collected.length, total)) {
+          toast.info(t('logs.exportTruncated', { count: EXPORT_MAX_ROWS }))
+        }
+      }
+      toast.success(t('logs.exported'))
+    } catch (exportError) {
+      toast.error(errorMessage(exportError))
     }
-    toast.success(t('logs.exported'))
   }
 
   return (
@@ -187,7 +250,7 @@ export function AdminLogsPage() {
         title={t('logs.title')}
         description={t('logs.description')}
         actions={
-          <Button variant="secondary" onClick={exportCurrent}>
+          <Button variant="secondary" onClick={() => void exportCurrent()}>
             <Download />
             {t('logs.export')}
           </Button>

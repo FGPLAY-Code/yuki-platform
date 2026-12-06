@@ -522,7 +522,8 @@
       "target": "对象",
       "detail": "详情",
       "ip": "IP"
-    }
+    },
+    "exportTruncated": "导出上限 {{count}} 条，已截断；缩小筛选范围可导出完整记录"
   },
   "settings": {
     "eyebrow": "管理 · 站点",
