@@ -53,8 +53,13 @@ func (s *Service) Pricing(ctx context.Context, modelName string) (*model.ModelPr
 	cached, ok := s.pricingCache[modelName]
 	fresh := time.Since(s.pricingAt) < 30*time.Second
 	s.pricingMu.RUnlock()
-	if ok && fresh {
-		return &cached, nil
+	if fresh {
+		if ok {
+			return &cached, nil
+		}
+		// 未知模型在缓存有效期内直接拒绝：否则每个非法模型名都会触发一次
+		// 全表重建（回源 DB），高频请求可同时打爆内存和数据库。
+		return nil, apperr.E(404, apperr.CodeModelNotAvailable, "模型不存在或已下线")
 	}
 
 	var rows []model.ModelPricing

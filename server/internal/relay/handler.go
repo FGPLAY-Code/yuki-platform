@@ -36,6 +36,8 @@ const (
 	nonStreamTimeout = 5 * time.Minute
 	// 单行 SSE 事件的上限，防止上游发送超长行把内存打爆。
 	maxSSELineBytes = 1 << 20
+	// 模型名长度上限，与 model_pricings.model_name 列宽一致。
+	maxModelNameLen = 64
 )
 
 // Handler 是 OpenAI 兼容数据面的入口。
@@ -96,6 +98,10 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		apperr.Abort(c, apperr.Invalid("请求体不是合法的 OpenAI chat 请求"))
 		return
 	}
+	if len(req.Model) > maxModelNameLen {
+		apperr.Abort(c, apperr.Invalid("模型名过长"))
+		return
+	}
 	if !token.AllowsModel(req.Model) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
@@ -112,10 +118,13 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 	channelType := 0
 	promptTokens, completionTokens := 0, 0
 	var chargedQuota int64
+	// 模型标签在定价校验通过后才写入，未知/非法模型统一记到 unknown，
+	// 避免任意模型名进入 Prometheus 标签造成无界基数。
+	metricModel := "unknown"
 	defer func() {
-		metrics.ObserveRequest("openai", req.Model, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
-		metrics.AddTokens("openai", req.Model, promptTokens, completionTokens)
-		metrics.AddQuota(req.Model, chargedQuota)
+		metrics.ObserveRequest("openai", metricModel, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
+		metrics.AddTokens("openai", metricModel, promptTokens, completionTokens)
+		metrics.AddQuota(metricModel, chargedQuota)
 	}()
 
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
@@ -123,6 +132,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		apperr.Abort(c, err)
 		return
 	}
+	metricModel = req.Model
 	if err := checkModelStatus(pricing); err != nil {
 		apperr.Abort(c, err)
 		return
@@ -336,6 +346,10 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		apperr.Abort(c, apperr.Invalid("请求体不是合法的 embeddings 请求"))
 		return
 	}
+	if len(req.Model) > maxModelNameLen {
+		apperr.Abort(c, apperr.Invalid("模型名过长"))
+		return
+	}
 	if !token.AllowsModel(req.Model) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
@@ -345,16 +359,18 @@ func (h *Handler) Embeddings(c *gin.Context) {
 	channelType := 0
 	promptTokens := 0
 	var chargedQuota int64
+	metricModel := "unknown"
 	defer func() {
-		metrics.ObserveRequest("embeddings", req.Model, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
-		metrics.AddTokens("embeddings", req.Model, promptTokens, 0)
-		metrics.AddQuota(req.Model, chargedQuota)
+		metrics.ObserveRequest("embeddings", metricModel, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
+		metrics.AddTokens("embeddings", metricModel, promptTokens, 0)
+		metrics.AddQuota(metricModel, chargedQuota)
 	}()
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
 	if err != nil {
 		apperr.Abort(c, err)
 		return
 	}
+	metricModel = req.Model
 	if err := checkModelStatus(pricing); err != nil {
 		apperr.Abort(c, err)
 		return

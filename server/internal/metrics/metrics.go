@@ -4,6 +4,7 @@ package metrics
 import (
 	"net/http"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -11,6 +12,38 @@ import (
 
 	"yuki-platform/internal/model"
 )
+
+const (
+	// 模型标签的基数上限：模型名来自请求方，不设限会让指标内存无界增长。
+	maxModelLabelLen = 64
+	maxModelLabels   = 64
+)
+
+var (
+	modelLabelsMu sync.Mutex
+	modelLabels   = make(map[string]struct{}, maxModelLabels)
+)
+
+// modelLabel 把模型名收敛成有界的标签值：空值归为 unknown，
+// 超长截断，超过基数上限后统一归为 other。
+func modelLabel(name string) string {
+	if name == "" {
+		return "unknown"
+	}
+	if len(name) > maxModelLabelLen {
+		name = name[:maxModelLabelLen]
+	}
+	modelLabelsMu.Lock()
+	defer modelLabelsMu.Unlock()
+	if _, ok := modelLabels[name]; ok {
+		return name
+	}
+	if len(modelLabels) >= maxModelLabels {
+		return "other"
+	}
+	modelLabels[name] = struct{}{}
+	return name
+}
 
 var (
 	relayRequests = prometheus.NewCounterVec(prometheus.CounterOpts{
@@ -83,17 +116,18 @@ func ChannelTypeLabel(channelType int) string {
 
 // ObserveRequest 记录一次转发结果。
 func ObserveRequest(protocol, modelName, channelType, status string, duration time.Duration) {
-	relayRequests.WithLabelValues(protocol, modelName, channelType, status).Inc()
+	relayRequests.WithLabelValues(protocol, modelLabel(modelName), channelType, status).Inc()
 	relayDuration.WithLabelValues(protocol, status).Observe(duration.Seconds())
 }
 
 // AddTokens 记录实际计费 token。
 func AddTokens(protocol, modelName string, prompt, completion int) {
+	model := modelLabel(modelName)
 	if prompt > 0 {
-		relayTokens.WithLabelValues(protocol, "prompt", modelName).Add(float64(prompt))
+		relayTokens.WithLabelValues(protocol, "prompt", model).Add(float64(prompt))
 	}
 	if completion > 0 {
-		relayTokens.WithLabelValues(protocol, "completion", modelName).Add(float64(completion))
+		relayTokens.WithLabelValues(protocol, "completion", model).Add(float64(completion))
 	}
 }
 
@@ -119,6 +153,6 @@ func ObserveTTFT(protocol string, duration time.Duration) {
 // AddQuota 记录结算额度。
 func AddQuota(modelName string, quota int64) {
 	if quota > 0 {
-		quotaCharged.WithLabelValues(modelName).Add(float64(quota))
+		quotaCharged.WithLabelValues(modelLabel(modelName)).Add(float64(quota))
 	}
 }

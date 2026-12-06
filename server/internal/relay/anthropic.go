@@ -61,6 +61,10 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		apperr.Abort(c, apperr.Invalid("max_tokens 必须大于 0"))
 		return
 	}
+	if len(req.Model) > maxModelNameLen {
+		apperr.Abort(c, apperr.Invalid("模型名过长"))
+		return
+	}
 	if !token.AllowsModel(req.Model) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
@@ -71,10 +75,11 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 	channelType := 0
 	promptTokens, completionTokens := 0, 0
 	var chargedQuota int64
+	metricModel := "unknown"
 	defer func() {
-		metrics.ObserveRequest("anthropic", req.Model, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
-		metrics.AddTokens("anthropic", req.Model, promptTokens, completionTokens)
-		metrics.AddQuota(req.Model, chargedQuota)
+		metrics.ObserveRequest("anthropic", metricModel, metrics.ChannelTypeLabel(channelType), requestStatus, time.Since(requestStarted))
+		metrics.AddTokens("anthropic", metricModel, promptTokens, completionTokens)
+		metrics.AddQuota(metricModel, chargedQuota)
 	}()
 
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
@@ -82,6 +87,7 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		apperr.Abort(c, err)
 		return
 	}
+	metricModel = req.Model
 	if err := checkModelStatus(pricing); err != nil {
 		apperr.Abort(c, err)
 		return
