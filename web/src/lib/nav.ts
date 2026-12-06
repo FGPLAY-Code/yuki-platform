@@ -14,6 +14,7 @@ import {
   Ticket,
   Users,
   Wallet,
+  Waves,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -29,6 +30,8 @@ export const consoleNav: NavItem[] = [
   { key: 'overview', to: '/dashboard', icon: LayoutDashboard },
   { key: 'keys', to: '/keys', icon: KeyRound },
   { key: 'logs', to: '/logs', icon: BarChart3 },
+  // Tide Plan 是订阅套餐入口：先占位一个页面分区，排版另行设计。
+  { key: 'tidePlan', to: '/tide-plan', icon: Waves },
   { key: 'billing', to: '/billing', icon: Wallet },
 ]
 

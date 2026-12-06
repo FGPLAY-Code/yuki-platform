@@ -300,6 +300,9 @@
       "maintenance": "维护中"
     }
   },
+  "tidePlan": {
+    "title": "Tide Plan"
+  },
   "billing": {
     "title": "充值兑换",
     "description": "使用兑换码为账户充值。兑换即时到账，可在下方流水中追溯。",

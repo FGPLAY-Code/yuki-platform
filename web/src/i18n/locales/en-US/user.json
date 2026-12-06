@@ -300,6 +300,9 @@
       "maintenance": "Maintenance"
     }
   },
+  "tidePlan": {
+    "title": "Tide Plan"
+  },
   "billing": {
     "title": "Billing & redemption",
     "description": "Top up your account with a redemption code. Credit arrives instantly and is traceable in the history below.",

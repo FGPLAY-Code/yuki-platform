@@ -14,6 +14,7 @@ import { RegisterPage } from '@/features/auth/register-page'
 import { DashboardPage } from '@/features/dashboard/dashboard-page'
 import { KeysPage } from '@/features/keys/keys-page'
 import { LogsPage } from '@/features/logs/logs-page'
+import { TidePlanPage } from '@/features/tide-plan/tide-plan-page'
 import { PricingPage } from '@/features/pricing/pricing-page'
 import { DocsPage } from '@/features/docs/docs-page'
 import { BillingPage } from '@/features/billing/billing-page'
@@ -106,6 +107,7 @@ export const router = createBrowserRouter([
       { path: 'dashboard', element: <DashboardPage /> },
       { path: 'keys', element: <KeysPage /> },
       { path: 'logs', element: <LogsPage /> },
+      { path: 'tide-plan', element: <TidePlanPage /> },
       { path: 'pricing', element: <PricingPage /> },
       { path: 'docs', element: <DocsPage /> },
       { path: 'billing', element: <BillingPage /> },
