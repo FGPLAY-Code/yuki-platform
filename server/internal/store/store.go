@@ -105,7 +105,16 @@ func (s *Store) InvalidateToken(ctx context.Context, hash string) {
 
 // ── 预扣 hold（崩溃兜底回冲）─────────────────────────────
 
-// Hold 记录一次预扣，TTL 到期后由启动恢复/定时任务回冲。
+const (
+	// HoldTTL 是 hold 被视为“请求已放弃”的时间阈值（写进 zset score）。
+	HoldTTL = 15 * time.Minute
+	// holdKeyTTL 是 Redis key 的保留时间，远大于 HoldTTL：
+	// 这样 score 过期后定时巡检仍能读到 hold 内容并完成回冲，
+	// 不会出现“key 先到期、巡检读不到、预扣永远悬挂”的情况。
+	holdKeyTTL = 24 * time.Hour
+)
+
+// Hold 记录一次预扣，超过 HoldTTL 未结算时由定时任务回冲。
 type Hold struct {
 	RequestID string `json:"requestId"`
 	UserID    uint64 `json:"userId"`
@@ -119,9 +128,10 @@ func (s *Store) HoldKey(requestID string) string { return key("hold", requestID)
 
 const holdIndexKey = keyPrefix + "hold:index"
 
-func (s *Store) SaveHold(ctx context.Context, hold Hold, ttl time.Duration) error {
+// SaveHold 写入 hold；长流式请求可以用同样的内容重复调用它来“续期”。
+func (s *Store) SaveHold(ctx context.Context, hold Hold) error {
 	pipe := s.client.TxPipeline()
-	pipe.Set(ctx, s.HoldKey(hold.RequestID), mustJSON(hold), ttl)
+	pipe.Set(ctx, s.HoldKey(hold.RequestID), mustJSON(hold), holdKeyTTL)
 	pipe.ZAdd(ctx, holdIndexKey, redis.Z{
 		Score:  float64(hold.ExpiresAt),
 		Member: hold.RequestID,

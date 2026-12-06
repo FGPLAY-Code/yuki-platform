@@ -15,8 +15,6 @@ import (
 	"yuki-platform/internal/store"
 )
 
-const holdTTL = 15 * time.Minute
-
 // SettleInput 是一次成功请求的结算数据。
 type SettleInput struct {
 	Hold             store.Hold
@@ -177,9 +175,9 @@ func (s *Service) PreDeduct(ctx context.Context, userID, tokenID uint64, estimat
 		TokenID:   tokenID,
 		Estimate:  estimate,
 		CreatedAt: now.Unix(),
-		ExpiresAt: now.Add(holdTTL).Unix(),
+		ExpiresAt: now.Add(store.HoldTTL).Unix(),
 	}
-	if err := s.Store.SaveHold(ctx, hold, holdTTL); err != nil {
+	if err := s.Store.SaveHold(ctx, hold); err != nil {
 		return nil, 0, apperr.Wrap(err, 503, apperr.CodeInternal, "预扣锁写入失败，请稍后重试")
 	}
 
@@ -230,6 +228,32 @@ func (s *Service) PreDeduct(ctx context.Context, userID, tokenID uint64, estimat
 	}
 	s.Store.SetQuotaSnapshot(ctx, userID, remaining)
 	return &hold, remaining, nil
+}
+
+// RenewHold 续期一个在途请求的预扣：刷新 key TTL 与过期 score。
+// 长流式请求每几分钟调用一次，避免被 2 分钟巡检误判为“已放弃”。
+func (s *Service) RenewHold(ctx context.Context, hold store.Hold) (store.Hold, error) {
+	hold.ExpiresAt = time.Now().UTC().Add(store.HoldTTL).Unix()
+	if err := s.Store.SaveHold(ctx, hold); err != nil {
+		return hold, err
+	}
+	return hold, nil
+}
+
+// SettledCharge 查询某请求是否已有消费流水（结算可能已提交但返回了错误）。
+// 用于避免“提交成功 + 超时报错”时二次回冲。
+func (s *Service) SettledCharge(ctx context.Context, requestID string) (int64, bool) {
+	if requestID == "" {
+		return 0, false
+	}
+	var row model.Log
+	err := s.DB.WithContext(ctx).
+		Where("request_id = ? AND type = ?", requestID, model.LogTypeConsume).
+		Order("id DESC").First(&row).Error
+	if err != nil {
+		return 0, false
+	}
+	return row.Quota, true
 }
 
 // Settle 结算：退还差额、累计已用额度、写消费流水。

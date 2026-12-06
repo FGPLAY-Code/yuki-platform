@@ -277,6 +277,14 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		})
 		cancel()
 		if settleErr != nil {
+			if quota, ok := h.settleUncertain(requestID); ok {
+				h.Log.Warn("settle (anthropic) reported error but log exists; skip refund",
+					"request_id", requestID, "err", settleErr, "quota", quota)
+				chargedQuota = quota
+				requestStatus = "ok"
+				c.Data(http.StatusOK, "application/json; charset=utf-8", respBody)
+				return
+			}
 			h.Log.Error("settle anthropic failed", "err", settleErr, "request_id", requestID)
 			h.failRequest(c, *hold, channel.ID, req.Model, "结算失败", latency)
 			apperr.Abort(c, apperr.Internal(settleErr))
@@ -337,7 +345,19 @@ func (h *Handler) anthropicStream(
 	eventName := ""
 	terminal := false
 
+	lastRenew := time.Now()
 	for {
+		// 长流式请求定期续期 hold，避免被巡检误判为已放弃。
+		if time.Since(lastRenew) >= holdRenewInterval {
+			renewCtx, renewCancel := context.WithTimeout(context.Background(), 3*time.Second)
+			if renewed, renewErr := h.S.RenewHold(renewCtx, hold); renewErr != nil {
+				h.Log.Warn("renew hold failed", "request_id", requestID, "err", renewErr)
+			} else {
+				hold = renewed
+			}
+			renewCancel()
+			lastRenew = time.Now()
+		}
 		line, err := reader.ReadString('\n')
 		if len(line) > 0 {
 			trimmed := strings.TrimRight(line, "\r\n")
@@ -435,7 +455,7 @@ func (h *Handler) anthropicStream(
 	}
 	actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
 	costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
-	_, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
+	charged, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
 		Hold: hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
 		PromptTokens: promptTokens, CompletionTokens: completionTokens,
 		ChannelID: channelID, ModelName: downstreamModel, RequestID: requestID,
@@ -443,6 +463,14 @@ func (h *Handler) anthropicStream(
 		Content: service.PricingSnapshot(pricing) + "；protocol=anthropic；usage_source=" + usageSource,
 	})
 	if settleErr != nil {
+		if quota, ok := h.settleUncertain(requestID); ok {
+			h.Log.Warn("settle (anthropic stream) reported error but log exists; skip refund",
+				"request_id", requestID, "err", settleErr, "quota", quota)
+			return streamResult{
+				Status: "ok", PromptTokens: promptTokens,
+				CompletionTokens: completionTokens, Quota: quota,
+			}
+		}
 		h.Log.Error("settle anthropic stream failed", "err", settleErr, "request_id", requestID)
 		h.failRequest(c, hold, channelID, downstreamModel, "结算失败", latency)
 		return streamResult{Status: "error", PromptTokens: promptTokens, CompletionTokens: completionTokens}
@@ -452,7 +480,7 @@ func (h *Handler) anthropicStream(
 	}
 	return streamResult{
 		Status: "ok", PromptTokens: promptTokens,
-		CompletionTokens: completionTokens, Quota: actual,
+		CompletionTokens: completionTokens, Quota: charged,
 	}
 }
 

@@ -36,6 +36,8 @@ const (
 	nonStreamTimeout = 5 * time.Minute
 	// 单行 SSE 事件的上限，防止上游发送超长行把内存打爆。
 	maxSSELineBytes = 1 << 20
+	// 长流式请求的 hold 续期间隔：hold 15 分钟未续期会被巡检当成放弃。
+	holdRenewInterval = 5 * time.Minute
 	// 模型名长度上限，与 model_pricings.model_name 列宽一致。
 	maxModelNameLen = 64
 	// 单个图片/文件/音频块计入 prompt 估算的上界（vision 计费按图块算，
@@ -48,6 +50,14 @@ type Handler struct {
 	S      *service.Service
 	Log    *slog.Logger
 	client *http.Client
+}
+
+// settleUncertain 在 Settle 返回错误时确认流水是否已落库。
+// 提交成功但连接中断会返回 error，这时不能再回冲，否则等于二次入账。
+func (h *Handler) settleUncertain(requestID string) (int64, bool) {
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	return h.S.SettledCharge(ctx, requestID)
 }
 
 // acquireHold 预扣余额；Tide Plan 端点且免费额度能覆盖整次请求时返回零预扣 hold，
@@ -317,6 +327,14 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		})
 		cancel()
 		if settleErr != nil {
+			if quota, ok := h.settleUncertain(requestID); ok {
+				h.Log.Warn("settle reported error but log exists; skip refund",
+					"request_id", requestID, "err", settleErr, "quota", quota)
+				chargedQuota = quota
+				requestStatus = "ok"
+				c.Data(http.StatusOK, "application/json; charset=utf-8", respBody)
+				return
+			}
 			h.Log.Error("settle failed", "err", settleErr, "request_id", requestID)
 			h.failRequest(c, *hold, channel.ID, req.Model, "结算失败", latency)
 			apperr.Abort(c, apperr.Internal(settleErr))
@@ -483,6 +501,14 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		})
 		cancel()
 		if settleErr != nil {
+			if quota, ok := h.settleUncertain(requestID); ok {
+				h.Log.Warn("settle (embeddings) reported error but log exists; skip refund",
+					"request_id", requestID, "err", settleErr, "quota", quota)
+				chargedQuota = quota
+				requestStatus = "ok"
+				c.Data(http.StatusOK, "application/json; charset=utf-8", respBody)
+				return
+			}
 			h.Log.Error("settle embeddings failed", "err", settleErr, "request_id", requestID)
 			h.failRequest(c, *hold, channel.ID, req.Model, "结算失败", latency)
 			apperr.Abort(c, apperr.Internal(settleErr))
@@ -623,8 +649,20 @@ func (h *Handler) streamResponse(
 		wroteAny = true
 	}
 
+	lastRenew := time.Now()
 loop:
 	for scanner.Scan() {
+		// 长流式请求定期续期 hold，避免被 2 分钟巡检当成“已放弃”而回冲。
+		if time.Since(lastRenew) >= holdRenewInterval {
+			renewCtx, renewCancel := context.WithTimeout(context.Background(), 3*time.Second)
+			if renewed, renewErr := h.S.RenewHold(renewCtx, hold); renewErr != nil {
+				h.Log.Warn("renew hold failed", "request_id", requestID, "err", renewErr)
+			} else {
+				hold = renewed
+			}
+			renewCancel()
+			lastRenew = time.Now()
+		}
 		trimmed := strings.TrimRight(scanner.Text(), "\r\n")
 		if strings.HasPrefix(trimmed, "data:") {
 			payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
@@ -690,6 +728,14 @@ loop:
 		Content: service.PricingSnapshot(pricing) + "；usage_source=" + usageSource,
 	})
 	if settleErr != nil {
+		if quota, ok := h.settleUncertain(requestID); ok {
+			h.Log.Warn("settle (stream) reported error but log exists; skip refund",
+				"request_id", requestID, "err", settleErr, "quota", quota)
+			return streamResult{
+				Status: "ok", PromptTokens: promptTokens,
+				CompletionTokens: completionTokens, Quota: quota,
+			}
+		}
 		h.Log.Error("settle stream failed", "err", settleErr, "request_id", requestID)
 		h.failRequest(c, hold, channelID, downstreamModel, "结算失败", latency)
 		return streamResult{Status: "error", PromptTokens: promptTokens, CompletionTokens: completionTokens}
