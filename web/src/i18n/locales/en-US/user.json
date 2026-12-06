@@ -301,7 +301,45 @@
     }
   },
   "tidePlan": {
-    "title": "Tide Plan"
+    "title": "Tide Plan",
+    "description": "Check the usage details included in your Tide Plan.",
+    "viewModels": "View supported models",
+    "scope": {
+      "personal": "Personal",
+      "team": "Team"
+    },
+    "plan": {
+      "personal": "Personal",
+      "team": "Team",
+      "tier": "{{tier}} plan",
+      "lastUpdated": "Updated {{time}}",
+      "refresh": "Refresh",
+      "status": "Status",
+      "statusActive": "Active",
+      "remainingDays": "Days left",
+      "days": "{{count}} days",
+      "startAt": "Started",
+      "endAt": "Expires",
+      "endAtHint": "Quota stops being issued after expiry; unused quota resets each cycle.",
+      "autoRenew": "Auto-renew",
+      "upgrade": "Upgrade",
+      "renew": "Renew"
+    },
+    "usage": {
+      "title": "Model usage",
+      "monthlyQuota": "Monthly quota",
+      "remaining": "Remaining",
+      "resetAt": "Resets {{time}}",
+      "tokens": "{{used}} / {{total}} tokens",
+      "quickStart": "Quick start"
+    },
+    "teamEmpty": {
+      "title": "Team plan not activated",
+      "description": "The team plan supports member quota allocation and shared usage reporting. It will appear here once activated.",
+      "action": "Learn about team plans"
+    },
+    "comingSoon": "Subscriptions are not available yet — stay tuned.",
+    "previewHint": "Sample plan data is shown until the subscription API is connected."
   },
   "billing": {
     "title": "Billing & redemption",

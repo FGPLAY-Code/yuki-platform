@@ -301,7 +301,45 @@
     }
   },
   "tidePlan": {
-    "title": "Tide Plan"
+    "title": "Tide Plan",
+    "description": "查看 Tide Plan 套餐内用量详情。",
+    "viewModels": "查看支持模型",
+    "scope": {
+      "personal": "个人版",
+      "team": "团队版"
+    },
+    "plan": {
+      "personal": "个人版",
+      "team": "团队版",
+      "tier": "{{tier}} 套餐",
+      "lastUpdated": "最后更新 {{time}}",
+      "refresh": "刷新",
+      "status": "状态",
+      "statusActive": "生效中",
+      "remainingDays": "剩余天数",
+      "days": "{{count}} 天",
+      "startAt": "开始时间",
+      "endAt": "到期时间",
+      "endAtHint": "套餐到期后停止发放额度，未使用部分按周期清零。",
+      "autoRenew": "自动续费",
+      "upgrade": "升级",
+      "renew": "续费"
+    },
+    "usage": {
+      "title": "模型用量",
+      "monthlyQuota": "月额度",
+      "remaining": "剩余量",
+      "resetAt": "重置时间 {{time}}",
+      "tokens": "{{used}} / {{total}} tokens",
+      "quickStart": "快速接入"
+    },
+    "teamEmpty": {
+      "title": "团队版尚未开通",
+      "description": "团队版支持成员额度分配与统一用量统计，开通后在此查看。",
+      "action": "了解团队版"
+    },
+    "comingSoon": "订阅功能尚未开放，敬请期待。",
+    "previewHint": "订阅接口接入前，本页展示示例套餐数据。"
   },
   "billing": {
     "title": "充值兑换",
