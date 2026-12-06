@@ -9,7 +9,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-brand-gradient text-primary-fg shadow-brand hover:brightness-[1.06] active:brightness-[0.96]',
+          'bg-brand-gradient text-on-brand shadow-brand hover:brightness-[1.06] active:brightness-[0.96]',
         secondary:
           'border border-border bg-bg-card text-fg hover:border-border-strong hover:bg-bg-elevated',
         outline:

@@ -13,6 +13,8 @@
   --color-primary-hover: #c6b7ec;
   --color-primary-active: #a996dc;
   --color-primary-fg: #1c1726;
+  /* 品牌渐变上的前景色：粉紫底永远配深色字，两套主题一致 */
+  --color-on-brand: #1c1726;
   --color-primary-subtle: rgba(185, 167, 230, 0.12);
   --color-accent: #f5b8cb;
   --color-accent-subtle: rgba(245, 184, 203, 0.14);
