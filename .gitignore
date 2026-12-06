@@ -19,3 +19,5 @@ server/bin/
 .idea/
 .DS_Store
 Thumbs.db
+# Git Bash 重定向到 /dev/null 时可能落下的 Windows 设备名文件
+nul
