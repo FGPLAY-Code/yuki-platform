@@ -294,6 +294,10 @@
       "gemini-2.5-flash": "极低延迟的多模态模型，流式对话友好。",
       "deepseek-v3": "中文与代码场景的高性价比开源模型。",
       "text-embedding-3-large": "3072 维向量，检索与聚类场景。"
+    },
+    "status": {
+      "active": "服务中",
+      "maintenance": "维护中"
     }
   },
   "billing": {
@@ -496,7 +500,8 @@
       "output": "输出",
       "status": "状态",
       "available": "可用",
-      "offline": "已停用"
+      "offline": "已停用",
+      "maintenance": "维护中"
     }
   }
 }

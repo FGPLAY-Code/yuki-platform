@@ -294,6 +294,10 @@
       "gemini-2.5-flash": "Very low latency multimodal model, ideal for streaming chat.",
       "deepseek-v3": "Cost-effective open model for Chinese and coding workloads.",
       "text-embedding-3-large": "3072-dimension vectors for retrieval and clustering."
+    },
+    "status": {
+      "active": "In service",
+      "maintenance": "Maintenance"
     }
   },
   "billing": {
@@ -496,7 +500,8 @@
       "output": "Output",
       "status": "Status",
       "available": "Available",
-      "offline": "Disabled"
+      "offline": "Disabled",
+      "maintenance": "Maintenance"
     }
   }
 }

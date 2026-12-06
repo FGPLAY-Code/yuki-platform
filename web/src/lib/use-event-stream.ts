@@ -86,11 +86,15 @@ function handleEvent(
   event: ConsoleEvent,
   queryClient: ReturnType<typeof useQueryClient>,
 ) {
-  if (event.type !== 'channel' || !event.title) return
+  if ((event.type !== 'channel' && event.type !== 'model') || !event.title) return
   const message = event.detail ? `${event.title}：${event.detail}` : event.title
   if (event.level === 'danger') toast.error(message)
   else if (event.level === 'warning') toast.warning(message)
   else toast.info(message)
   void queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] })
   void queryClient.invalidateQueries({ queryKey: ['admin', 'channels'] })
+  if (event.type === 'model') {
+    void queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] })
+    void queryClient.invalidateQueries({ queryKey: ['pricing', 'public'] })
+  }
 }

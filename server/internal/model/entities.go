@@ -174,6 +174,13 @@ type Log struct {
 	UserName    string `gorm:"->;-:migration" json:"userName,omitempty"`
 }
 
+// 模型服务状态：仅后台与底层使用，不直接展示给终端用户。
+const (
+	ModelStatusActive    = 1 // 已上架
+	ModelStatusSuspended = 2 // 暂停服务（广场显示“维护中”）
+	ModelStatusDelisted  = 3 // 已下架（不服务、不展示、不探测）
+)
+
 // ModelPricing 模型计价：prompt_tokens × model_ratio + completion × ratio × completion_ratio。
 type ModelPricing struct {
 	ModelName       string  `gorm:"primaryKey;size:64" json:"modelName"`
@@ -181,6 +188,10 @@ type ModelPricing struct {
 	CompletionRatio float64 `gorm:"type:numeric(10,4);not null;default:1" json:"completionRatio"`
 	QuotaPerCall    int64   `gorm:"not null;default:0" json:"quotaPerCall"`
 	Enabled         bool    `gorm:"not null;default:true" json:"enabled"`
+	// Status 是模型服务状态；json:"-" 保证状态细节不会出现在公开定价接口。
+	Status int `gorm:"not null;default:1" json:"-"`
+	// ServiceStatus 只用于公开接口：active / maintenance。
+	ServiceStatus string `gorm:"-" json:"serviceStatus,omitempty"`
 	// 上游成本价，与售价同口径（quota per token）。0 表示上游免费；NULL 表示成本未知。
 	// 只允许出现在管理端 DTO 里，公开定价响应绝不能带出。
 	CostModelRatio      *float64  `gorm:"type:numeric(10,4)" json:"-"`

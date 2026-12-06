@@ -34,8 +34,10 @@ type Config struct {
 	RetryTimes            int   `yaml:"retry_times"`
 	LogRetentionDays      int   `yaml:"log_retention_days"`
 	HealthCheckMinutes    int   `yaml:"health_check_minutes"`
-	ShutdownSeconds       int   `yaml:"shutdown_seconds"`
-	MetricsPort           int   `yaml:"metrics_port"`
+	// ModelProbeMinutes 是模型级连通性巡检周期（已上架/暂停服务的模型）。
+	ModelProbeMinutes int `yaml:"model_probe_minutes"`
+	ShutdownSeconds   int `yaml:"shutdown_seconds"`
+	MetricsPort       int `yaml:"metrics_port"`
 
 	RegisterEnabled   bool  `yaml:"register_enabled"`
 	RegisterGiftQuota int64 `yaml:"register_gift_quota"`
@@ -63,6 +65,7 @@ func defaults() *Config {
 		RetryTimes:            3,
 		LogRetentionDays:      90,
 		HealthCheckMinutes:    5,
+		ModelProbeMinutes:     60,
 		ShutdownSeconds:       30,
 		MetricsPort:           9090,
 		RegisterEnabled:       true,
@@ -114,6 +117,14 @@ func (c *Config) HealthCheckInterval() time.Duration {
 		return 5 * time.Minute
 	}
 	return time.Duration(c.HealthCheckMinutes) * time.Minute
+}
+
+// ModelProbeInterval 返回模型连通性巡检周期；<=0 时默认 1 小时。
+func (c *Config) ModelProbeInterval() time.Duration {
+	if c.ModelProbeMinutes <= 0 {
+		return time.Hour
+	}
+	return time.Duration(c.ModelProbeMinutes) * time.Minute
 }
 
 func applyEnv(c *Config) {
@@ -172,6 +183,7 @@ func applyEnv(c *Config) {
 	integer("RETRY_TIMES", &c.RetryTimes)
 	integer("LOG_RETENTION_DAYS", &c.LogRetentionDays)
 	integer("HEALTH_CHECK_MINUTES", &c.HealthCheckMinutes)
+	integer("MODEL_PROBE_MINUTES", &c.ModelProbeMinutes)
 	integer("SHUTDOWN_SECONDS", &c.ShutdownSeconds)
 	integer("METRICS_PORT", &c.MetricsPort)
 

@@ -38,13 +38,16 @@ func (sc *Scheduler) loop(ctx context.Context) {
 
 	healthTicker := time.NewTicker(sc.S.Cfg.HealthCheckInterval())
 	defer healthTicker.Stop()
+	modelTicker := time.NewTicker(sc.S.Cfg.ModelProbeInterval())
+	defer modelTicker.Stop()
 	holdTicker := time.NewTicker(2 * time.Minute)
 	defer holdTicker.Stop()
 	retentionTicker := time.NewTicker(6 * time.Hour)
 	defer retentionTicker.Stop()
 
-	// 启动后先跑一次渠道健康检查。
+	// 启动后先跑一次渠道健康检查与模型连通性巡检。
 	sc.checkChannels(ctx)
+	go sc.S.ProbeAllModels(ctx)
 
 	for {
 		select {
@@ -52,6 +55,8 @@ func (sc *Scheduler) loop(ctx context.Context) {
 			return
 		case <-healthTicker.C:
 			sc.checkChannels(ctx)
+		case <-modelTicker.C:
+			go sc.S.ProbeAllModels(ctx)
 		case <-holdTicker.C:
 			sc.S.RecoverHolds(ctx)
 		case <-retentionTicker.C:

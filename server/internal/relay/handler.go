@@ -88,6 +88,10 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		apperr.Abort(c, err)
 		return
 	}
+	if err := checkModelStatus(pricing); err != nil {
+		apperr.Abort(c, err)
+		return
+	}
 
 	downstreamBody := make(map[string]any)
 	if err := json.Unmarshal(body, &downstreamBody); err != nil {
@@ -305,6 +309,10 @@ func (h *Handler) Embeddings(c *gin.Context) {
 	}()
 	pricing, err := h.S.Pricing(c.Request.Context(), req.Model)
 	if err != nil {
+		apperr.Abort(c, err)
+		return
+	}
+	if err := checkModelStatus(pricing); err != nil {
 		apperr.Abort(c, err)
 		return
 	}
@@ -626,6 +634,17 @@ func (h *Handler) failRequest(c *gin.Context, hold store.Hold, channelID uint64,
 	if err != nil {
 		h.Log.Error("refund failed", "err", err, "request_id", hold.RequestID)
 	}
+}
+
+// checkModelStatus 拦截暂停服务/已下架的模型：暂停返回 503，下架返回 404。
+func checkModelStatus(p *model.ModelPricing) *apperr.Error {
+	switch p.Status {
+	case model.ModelStatusDelisted:
+		return apperr.E(404, apperr.CodeModelNotAvailable, "模型不存在或已下线")
+	case model.ModelStatusSuspended:
+		return apperr.E(503, apperr.CodeModelMaintenance, "模型维护中，请稍后再试")
+	}
+	return nil
 }
 
 // logUpstreamRejection 记录上游 4xx/5xx 的响应体摘要，便于判断是上游故障还是请求参数问题。

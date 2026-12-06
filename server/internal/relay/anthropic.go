@@ -82,6 +82,10 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		apperr.Abort(c, err)
 		return
 	}
+	if err := checkModelStatus(pricing); err != nil {
+		apperr.Abort(c, err)
+		return
+	}
 
 	var rawBody map[string]any
 	if err := json.Unmarshal(body, &rawBody); err != nil {

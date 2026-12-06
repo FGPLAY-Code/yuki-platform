@@ -81,11 +81,15 @@ export interface BackendPricing {
   completionRatio: number
   quotaPerCall: number
   enabled: boolean
+  /** 公开接口只返回 active / maintenance */
+  serviceStatus?: 'active' | 'maintenance'
   updatedAt: string
 }
 
-/** 管理端计价多出上游成本字段，公开定价接口永远不返回它们。 */
+/** 管理端计价多出上游成本与内部状态字段，公开定价接口永远不返回它们。 */
 export interface BackendAdminPricing extends BackendPricing {
+  /** 1=已上架 2=暂停服务 3=已下架（仅后台可见） */
+  status: number
   /** null = 成本未知；0 = 上游免费 */
   costModelRatio: number | null
   costCompletionRatio: number | null
@@ -116,6 +120,17 @@ export interface BackendMargin {
   unpricedRequests: number
   unpricedRevenue: number
   models: BackendMarginModel[]
+}
+
+export interface BackendModelProbe {
+  modelName: string
+  ok: boolean
+  status: number
+  changed: boolean
+  channelId?: number
+  latencyMs: number
+  message: string
+  checkedAt: string
 }
 
 export interface BackendModelAvailability {

@@ -69,6 +69,8 @@ export type Provider =
   | 'StepFun'
 export type ModelCategory = 'chat' | 'vision' | 'embedding'
 export type Health = 'healthy' | 'degraded' | 'down'
+/** 对外只暴露 active / maintenance，内部三种状态不下发。 */
+export type ServiceStatus = 'active' | 'maintenance'
 
 export interface PricingModel {
   id: string
@@ -82,6 +84,7 @@ export interface PricingModel {
   ratio: number
   channels: number
   health: Health
+  serviceStatus: ServiceStatus
   description: string
 }
 

@@ -137,13 +137,8 @@ export function toPricingModel(
 ): PricingModel {
   const meta = modelMeta(raw.modelName)
   const channels = availability?.channels ?? 0
-  const health: Health = !raw.enabled
-    ? 'down'
-    : availability
-      ? channels > 0
-        ? 'healthy'
-        : 'down'
-      : 'healthy'
+  const serviceStatus = raw.serviceStatus ?? (raw.enabled ? 'active' : 'maintenance')
+  const health: Health = serviceStatus === 'active' ? 'healthy' : 'degraded'
   return {
     id: raw.modelName,
     name: meta.displayName,
@@ -158,6 +153,7 @@ export function toPricingModel(
     ratio: raw.modelRatio,
     channels,
     health,
+    serviceStatus,
     description: meta.description,
   }
 }

@@ -380,8 +380,10 @@ func (s *Service) SelectChannel(ctx context.Context, group, modelName string, ex
 	var candidates []model.Channel
 	err := s.DB.WithContext(ctx).
 		Joins("JOIN abilities ON abilities.channel_id = channels.id").
+		Joins("JOIN model_pricings ON model_pricings.model_name = abilities.model").
 		Where("abilities.group = ? AND abilities.model = ? AND abilities.enabled = true AND channels.status = ?",
 			group, modelName, model.ChannelStatusEnabled).
+		Where("model_pricings.status = ?", model.ModelStatusActive).
 		Find(&candidates).Error
 	if err != nil {
 		return nil, "", apperr.Internal(err)
@@ -448,8 +450,8 @@ func (s *Service) ListModels(ctx context.Context, group string) ([]string, error
 		Model(&model.Ability{}).
 		Joins("JOIN channels ON channels.id = abilities.channel_id").
 		Joins("JOIN model_pricings ON model_pricings.model_name = abilities.model").
-		Where("abilities.group = ? AND abilities.enabled = true AND channels.status = ? AND model_pricings.enabled = true",
-			group, model.ChannelStatusEnabled).
+		Where("abilities.group = ? AND abilities.enabled = true AND channels.status = ? AND model_pricings.enabled = true AND model_pricings.status = ?",
+			group, model.ChannelStatusEnabled, model.ModelStatusActive).
 		Distinct().
 		Pluck("abilities.model", &names).Error
 	if err != nil {

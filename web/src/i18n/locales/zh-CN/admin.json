@@ -259,7 +259,7 @@
       "costOutput": "成本 · 输出 $/1M",
       "margin": "毛利率",
       "ratio": "倍率",
-      "status": "状态",
+      "status": "服务状态",
       "save": "保存",
       "marginHint": "按输入单价计算，未计入输出占比"
     },
@@ -271,7 +271,8 @@
       "disabled": "停用"
     },
     "aria": {
-      "saveRow": "保存此行"
+      "saveRow": "保存此行",
+      "probeRow": "立即检测该模型"
     },
     "tip": {
       "label": "提示",
@@ -291,6 +292,16 @@
       "costInputInvalid": "成本输入价必须是非负数字",
       "costOutputInvalid": "成本输出价必须是非负数字",
       "costOutputOnly": "输入成本为 0 时不能单独设置输出成本"
+    },
+    "service": {
+      "active": "已上架",
+      "suspended": "暂停服务",
+      "delisted": "已下架"
+    },
+    "probe": {
+      "ok": "「{{name}}」连接正常",
+      "okDesc": "{{latency}}ms · 当前状态：{{status}}",
+      "fail": "「{{name}}」连接失败"
     }
   },
   "margin": {

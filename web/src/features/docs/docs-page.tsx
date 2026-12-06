@@ -216,10 +216,13 @@ export function DocsPage() {
                     {formatUSD(model.outputPrice)} / 1M
                   </TableCell>
                   <TableCell className="text-right">
-                    <Badge variant={model.health !== 'down' ? 'success' : 'outline'} size="sm">
-                      {model.health !== 'down'
+                    <Badge
+                      variant={model.serviceStatus === 'active' ? 'success' : 'warning'}
+                      size="sm"
+                    >
+                      {model.serviceStatus === 'active'
                         ? t('docs.models.available')
-                        : t('docs.models.offline')}
+                        : t('docs.models.maintenance')}
                     </Badge>
                   </TableCell>
                 </TableRow>

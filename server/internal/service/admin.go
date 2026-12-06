@@ -76,18 +76,21 @@ type PriceInput struct {
 	CompletionRatio float64 `json:"completionRatio"`
 	QuotaPerCall    int64   `json:"quotaPerCall"`
 	Enabled         bool    `json:"enabled"`
+	// Status 为空表示保持当前状态；1=已上架 2=暂停服务 3=已下架。
+	Status *int `json:"status"`
 	// 成本价可留空（null）表示未知；0 表示上游免费。
 	CostModelRatio      *float64 `json:"costModelRatio"`
 	CostCompletionRatio *float64 `json:"costCompletionRatio"`
 }
 
-// AdminPricing 是管理端计价视图，比公开 DTO 多出上游成本字段。
+// AdminPricing 是管理端计价视图，比公开 DTO 多出上游成本与内部状态字段。
 type AdminPricing struct {
 	ModelName           string    `json:"modelName"`
 	ModelRatio          float64   `json:"modelRatio"`
 	CompletionRatio     float64   `json:"completionRatio"`
 	QuotaPerCall        int64     `json:"quotaPerCall"`
 	Enabled             bool      `json:"enabled"`
+	Status              int       `json:"status"`
 	CostModelRatio      *float64  `json:"costModelRatio"`
 	CostCompletionRatio *float64  `json:"costCompletionRatio"`
 	UpdatedAt           time.Time `json:"updatedAt"`
@@ -449,18 +452,23 @@ func (s *Service) AvailableModels(ctx context.Context, group string) ([]ModelAva
 	return rows, nil
 }
 
-// PublicPricing 返回启用中且至少有一个启用渠道的模型，供模型广场/文档展示。
-// 渠道被禁用或自动禁用后，模型会立即从公开定价中消失。
+// PublicPricing 返回公开模型目录：已上架 + 暂停服务（后者标记为维护中）。
+// 已下架模型不参与展示；状态名不对用户暴露，只输出 active/maintenance。
 func (s *Service) PublicPricing(ctx context.Context) ([]model.ModelPricing, error) {
 	var rows []model.ModelPricing
 	if err := s.DB.WithContext(ctx).Raw(`
-		SELECT DISTINCT model_pricings.*
+		SELECT *
 		FROM model_pricings
-		JOIN abilities ON abilities.model = model_pricings.model_name AND abilities.enabled = true
-		JOIN channels ON channels.id = abilities.channel_id AND channels.status = ?
-		WHERE model_pricings.enabled = true
-		ORDER BY model_pricings.model_name`, model.ChannelStatusEnabled).Scan(&rows).Error; err != nil {
+		WHERE enabled = true AND status IN (?, ?)
+		ORDER BY model_name`, model.ModelStatusActive, model.ModelStatusSuspended).Scan(&rows).Error; err != nil {
 		return nil, apperr.Internal(err)
+	}
+	for i := range rows {
+		if rows[i].Status == model.ModelStatusSuspended {
+			rows[i].ServiceStatus = "maintenance"
+		} else {
+			rows[i].ServiceStatus = "active"
+		}
 	}
 	return rows, nil
 }
@@ -470,7 +478,7 @@ func (s *Service) PublicPricing(ctx context.Context) ([]model.ModelPricing, erro
 func (s *Service) ListPricing(ctx context.Context) ([]AdminPricing, error) {
 	var rows []AdminPricing
 	if err := s.DB.WithContext(ctx).Model(&model.ModelPricing{}).
-		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, cost_model_ratio, cost_completion_ratio, updated_at").
+		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, status, cost_model_ratio, cost_completion_ratio, updated_at").
 		Order("model_name ASC").Find(&rows).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
@@ -492,38 +500,85 @@ func (s *Service) UpdatePricing(ctx context.Context, admin *model.User, modelNam
 	if in.CostCompletionRatio != nil && in.CostModelRatio == nil {
 		return nil, apperr.Invalid("设置输出成本前请先设置输入成本")
 	}
+
+	// 保持未显式传入时的原状态；新模型默认已上架。
+	currentStatus := model.ModelStatusActive
+	var existing model.ModelPricing
+	switch err := s.DB.WithContext(ctx).Select("status").Where("model_name = ?", modelName).First(&existing).Error; {
+	case err == nil:
+		currentStatus = existing.Status
+	case !errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, apperr.Internal(err)
+	}
+	nextStatus := currentStatus
+	if in.Status != nil {
+		if *in.Status < model.ModelStatusActive || *in.Status > model.ModelStatusDelisted {
+			return nil, apperr.Invalid("非法的模型状态")
+		}
+		nextStatus = *in.Status
+	}
+	// 手动上架前必须有可用渠道，否则广场会显示服务中但请求必然失败。
+	if in.Status != nil && nextStatus == model.ModelStatusActive {
+		var available int64
+		if err := s.DB.WithContext(ctx).Table("abilities").
+			Joins("JOIN channels ON channels.id = abilities.channel_id").
+			Where("abilities.model = ? AND abilities.enabled = true AND channels.status = ?",
+				modelName, model.ChannelStatusEnabled).
+			Count(&available).Error; err != nil {
+			return nil, apperr.Internal(err)
+		}
+		if available == 0 {
+			return nil, apperr.Invalid("该模型没有可用渠道，请先在渠道中添加后再上架")
+		}
+	}
+
 	// 用显式 UPSERT，避免 GORM 对 0 值字段套用数据库默认 1（免费模型倍率必须能写 0）。
 	// 成本列允许 NULL，表示“成本未知”，与 0（上游免费）严格区分。
 	if err := s.DB.WithContext(ctx).Exec(`
 		INSERT INTO model_pricings
-			(model_name, model_ratio, completion_ratio, quota_per_call, enabled,
+			(model_name, model_ratio, completion_ratio, quota_per_call, enabled, status,
 			 cost_model_ratio, cost_completion_ratio, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, now())
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())
 		ON CONFLICT (model_name) DO UPDATE SET
 			model_ratio = EXCLUDED.model_ratio,
 			completion_ratio = EXCLUDED.completion_ratio,
 			quota_per_call = EXCLUDED.quota_per_call,
 			enabled = EXCLUDED.enabled,
+			status = EXCLUDED.status,
 			cost_model_ratio = EXCLUDED.cost_model_ratio,
 			cost_completion_ratio = EXCLUDED.cost_completion_ratio,
 			updated_at = now()`,
-		modelName, in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled,
+		modelName, in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled, nextStatus,
 		in.CostModelRatio, in.CostCompletionRatio,
 	).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	var row AdminPricing
 	if err := s.DB.WithContext(ctx).Model(&model.ModelPricing{}).
-		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, cost_model_ratio, cost_completion_ratio, updated_at").
+		Select("model_name, model_ratio, completion_ratio, quota_per_call, enabled, status, cost_model_ratio, cost_completion_ratio, updated_at").
 		Where("model_name = ?", modelName).First(&row).Error; err != nil {
 		return nil, apperr.Internal(err)
 	}
 	s.InvalidatePricing()
 	s.Audit(ctx, admin, "更新模型计价", modelName,
-		fmt.Sprintf("倍率 %.4f，补全倍率 %.4f，按次 %d，启用 %v，成本 %s / %s",
+		fmt.Sprintf("倍率 %.4f，补全倍率 %.4f，按次 %d，启用 %v，状态 %s，成本 %s / %s",
 			in.ModelRatio, in.CompletionRatio, in.QuotaPerCall, in.Enabled,
+			modelStatusLabel(nextStatus),
 			formatCostRatio(in.CostModelRatio), formatCostRatio(in.CostCompletionRatio)), ip)
 	return &row, nil
+}
+
+func modelStatusLabel(status int) string {
+	switch status {
+	case model.ModelStatusActive:
+		return "已上架"
+	case model.ModelStatusSuspended:
+		return "暂停服务"
+	case model.ModelStatusDelisted:
+		return "已下架"
+	default:
+		return fmt.Sprintf("未知(%d)", status)
+	}
 }
 
 func formatCostRatio(v *float64) string {

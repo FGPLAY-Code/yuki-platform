@@ -10,6 +10,7 @@ import type {
   BackendLog,
   BackendMargin,
   BackendModelAvailability,
+  BackendModelProbe,
   BackendPricing,
   BackendPublicSettings,
   BackendRedemption,
@@ -149,6 +150,7 @@ export const endpoints = {
       completionRatio: number
       quotaPerCall: number
       enabled: boolean
+      status: number
       costModelRatio: number | null
       costCompletionRatio: number | null
     },
@@ -156,6 +158,11 @@ export const endpoints = {
     request<BackendAdminPricing>('/admin/pricing', {
       method: 'POST',
       json: { modelName, ...input },
+    }),
+  adminProbeModel: (modelName: string) =>
+    request<BackendModelProbe>('/admin/model/probe', {
+      method: 'POST',
+      json: { modelName },
     }),
   adminDeletePricing: (modelName: string) =>
     request<void>(`/admin/pricing?model=${encodeURIComponent(modelName)}`, {

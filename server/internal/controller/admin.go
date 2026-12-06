@@ -407,6 +407,22 @@ func (h *Handler) AdminMargin(c *gin.Context) {
 	c.JSON(http.StatusOK, summary)
 }
 
+// AdminProbeModel 立即对单个模型做一次连通性巡检（管理端手动触发）。
+func (h *Handler) AdminProbeModel(c *gin.Context) {
+	var in struct {
+		ModelName string `json:"modelName"`
+	}
+	if !bindJSON(c, &in) {
+		return
+	}
+	result, err := h.S.ProbeModel(c.Request.Context(), in.ModelName)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
 // ── 站点设置 ─────────────────────────────────────────────
 
 func (h *Handler) AdminGetSettings(c *gin.Context) {

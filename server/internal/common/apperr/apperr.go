@@ -21,6 +21,7 @@ const (
 	CodeTokenExpired       = "TOKEN_EXPIRED"
 	CodeQuotaInsufficient  = "QUOTA_INSUFFICIENT"
 	CodeModelNotAvailable  = "MODEL_NOT_AVAILABLE"
+	CodeModelMaintenance   = "MODEL_MAINTENANCE"
 	CodeRateLimited        = "RATE_LIMITED"
 	CodeUpstreamError      = "UPSTREAM_ERROR"
 	CodeUpstreamTimeout    = "UPSTREAM_TIMEOUT"

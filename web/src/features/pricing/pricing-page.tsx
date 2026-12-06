@@ -11,7 +11,7 @@ import { providerLabel } from '@/lib/model-meta'
 import { formatUSD } from '@/lib/format'
 import { PageHeader } from '@/components/shared/page-header'
 import { EmptyState } from '@/components/shared/empty-state'
-import { healthMap, StatusDot } from '@/components/shared/status-dot'
+import { StatusDot } from '@/components/shared/status-dot'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -209,7 +209,7 @@ function ModelCard({
   onUse: () => void
 }) {
   const { t } = useTranslation('user')
-  const health = healthMap[model.health]
+  const maintenance = model.serviceStatus === 'maintenance'
 
   return (
     <Card
@@ -226,10 +226,10 @@ function ModelCard({
             {providerLabel(model.provider)}
           </span>
           <span className="flex items-center gap-1.5 text-[11px] text-fg-tertiary">
-            <StatusDot tone={health.tone} />
-            {model.health === 'healthy'
-              ? t('pricing.channelsAvailable', { count: model.channels })
-              : t(`status.health.${model.health}`)}
+            <StatusDot tone={maintenance ? 'warning' : 'success'} />
+            {maintenance
+              ? t('pricing.status.maintenance')
+              : t('pricing.status.active')}
           </span>
         </div>
 
@@ -282,6 +282,8 @@ function ModelCard({
           size="sm"
           className="ml-auto h-7 px-2 text-[11.5px] text-fg-secondary group-hover:text-primary"
           onClick={onUse}
+          disabled={maintenance}
+          title={maintenance ? t('pricing.status.maintenance') : undefined}
         >
           {t('pricing.use')}
           <ArrowUpRight className="size-3.5" />

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, RefreshCw, TriangleAlert } from 'lucide-react'
+import { Check, Radar, RefreshCw, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
 import type { BackendAdminPricing } from '@/types/backend'
 import type { Provider } from '@/types/api'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { modelMeta, providerLabel } from '@/lib/model-meta'
-import { StatusDot } from '@/components/shared/status-dot'
 import { PageHeader } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -32,6 +31,8 @@ interface PriceRow {
   /** 上游成本（USD / 1M tokens），留空表示成本未知 */
   costInput: string
   costOutput: string
+  /** 1=已上架 2=暂停服务 3=已下架（仅后台） */
+  status: number
   enabled: boolean
   dirty: boolean
 }
@@ -47,6 +48,12 @@ function priceUSD(ratio: number) {
   return (ratio * 2).toFixed(2)
 }
 
+function statusKey(status: number): 'active' | 'suspended' | 'delisted' {
+  if (status === 2) return 'suspended'
+  if (status === 3) return 'delisted'
+  return 'active'
+}
+
 function toRows(items: BackendAdminPricing[]): PriceRow[] {
   return items.map((item) => {
     const meta = modelMeta(item.modelName)
@@ -58,6 +65,7 @@ function toRows(items: BackendAdminPricing[]): PriceRow[] {
       output: priceUSD(item.modelRatio * item.completionRatio),
       costInput: item.costModelRatio === null ? '' : priceUSD(item.costModelRatio),
       costOutput: costUSD(item.costModelRatio, item.costCompletionRatio),
+      status: item.status,
       enabled: item.enabled,
       dirty: false,
     }
@@ -133,8 +141,37 @@ export function AdminPricingPage() {
       completionRatio: input > 0 ? output / input : 1,
       quotaPerCall: 0,
       enabled: row.enabled,
+      status: row.status,
       costModelRatio,
       costCompletionRatio,
+    }
+  }
+
+  function setStatus(id: string, status: number) {
+    setRows((list) =>
+      list.map((row) => (row.id === id ? { ...row, status, dirty: true } : row)),
+    )
+  }
+
+  async function probeRow(id: string) {
+    try {
+      const result = await endpoints.adminProbeModel(id)
+      if (result.ok) {
+        toast.success(t('pricing.probe.ok', { name: id }), {
+          description: t('pricing.probe.okDesc', {
+            latency: result.latencyMs,
+            status: t(`pricing.service.${statusKey(result.status)}`),
+          }),
+        })
+      } else {
+        toast.warning(t('pricing.probe.fail', { name: id }), {
+          description: result.message,
+        })
+      }
+      await queryClient.invalidateQueries({ queryKey: ['admin', 'pricing'] })
+      await queryClient.invalidateQueries({ queryKey: ['pricing', 'public'] })
+    } catch (error) {
+      toast.error(errorMessage(error))
     }
   }
 
@@ -322,23 +359,45 @@ export function AdminPricingPage() {
                     ×{Number.isFinite(ratio) ? ratio.toFixed(4) : '—'}
                   </TableCell>
                   <TableCell>
-                    <span className="inline-flex items-center gap-1.5 text-[12px]">
-                      <StatusDot tone={row.enabled ? 'success' : 'neutral'} />
-                      {row.enabled
-                        ? t('pricing.status.enabled')
-                        : t('pricing.status.disabled')}
-                    </span>
+                    <select
+                      value={row.status}
+                      onChange={(e) => setStatus(row.id, Number(e.target.value))}
+                      className={cn(
+                        'h-8 rounded-[4px] border bg-bg-input/40 px-2 text-[12px] text-fg outline-none transition-colors',
+                        'hover:border-border-strong focus:border-primary/60 focus:ring-2 focus:ring-primary/20',
+                        row.status === 1
+                          ? 'border-success/40'
+                          : row.status === 2
+                            ? 'border-warning/40'
+                            : 'border-border/70 text-fg-tertiary',
+                      )}
+                    >
+                      <option value={1}>{t('pricing.service.active')}</option>
+                      <option value={2}>{t('pricing.service.suspended')}</option>
+                      <option value={3}>{t('pricing.service.delisted')}</option>
+                    </select>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant={row.dirty ? 'subtle' : 'ghost'}
-                      size="icon-sm"
-                      disabled={!row.dirty}
-                      onClick={() => void saveRow(row.id)}
-                      aria-label={t('pricing.aria.saveRow')}
-                    >
-                      <Check className="size-3.5" />
-                    </Button>
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => void probeRow(row.id)}
+                        title={t('pricing.aria.probeRow')}
+                        aria-label={t('pricing.aria.probeRow')}
+                      >
+                        <Radar className="size-3.5" />
+                      </Button>
+                      <Button
+                        variant={row.dirty ? 'subtle' : 'ghost'}
+                        size="icon-sm"
+                        disabled={!row.dirty}
+                        onClick={() => void saveRow(row.id)}
+                        aria-label={t('pricing.aria.saveRow')}
+                      >
+                        <Check className="size-3.5" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               )

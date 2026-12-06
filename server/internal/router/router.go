@@ -101,6 +101,7 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		admin.GET("/audit", h.AdminAuditLogs)
 		admin.GET("/stats", h.AdminStats)
 		admin.GET("/stats/margin", h.AdminMargin)
+		admin.POST("/model/probe", h.AdminProbeModel)
 		admin.GET("/settings", h.AdminGetSettings)
 		admin.PUT("/settings", middleware.SuperAdminOnly(), h.AdminUpdateSettings)
 	}

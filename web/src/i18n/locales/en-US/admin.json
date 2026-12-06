@@ -259,7 +259,7 @@
       "costOutput": "Cost · output $/1M",
       "margin": "Margin",
       "ratio": "Ratio",
-      "status": "Status",
+      "status": "Service status",
       "save": "Save",
       "marginHint": "Based on input price; output mix is not included"
     },
@@ -271,7 +271,8 @@
       "disabled": "Disabled"
     },
     "aria": {
-      "saveRow": "Save this row"
+      "saveRow": "Save this row",
+      "probeRow": "Test this model now"
     },
     "tip": {
       "label": "Note",
@@ -291,6 +292,16 @@
       "costInputInvalid": "Input cost must be a non-negative number",
       "costOutputInvalid": "Output cost must be a non-negative number",
       "costOutputOnly": "Output cost cannot be set when input cost is 0"
+    },
+    "service": {
+      "active": "Listed",
+      "suspended": "Suspended",
+      "delisted": "Delisted"
+    },
+    "probe": {
+      "ok": "\"{{name}}\" is reachable",
+      "okDesc": "{{latency}}ms · status: {{status}}",
+      "fail": "\"{{name}}\" is unreachable"
     }
   },
   "margin": {
