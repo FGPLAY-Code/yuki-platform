@@ -310,24 +310,23 @@
     },
     "plan": {
       "personal": "Personal",
-      "team": "Team",
-      "tier": "{{tier}} plan",
+      "badge": "Daily free",
       "lastUpdated": "Updated {{time}}",
       "refresh": "Refresh",
       "status": "Status",
       "statusActive": "Active",
-      "remainingDays": "Days left",
-      "days": "{{count}} days",
-      "startAt": "Started",
-      "endAt": "Expires",
-      "endAtHint": "Quota stops being issued after expiry; unused quota resets each cycle.",
-      "autoRenew": "Auto-renew",
+      "model": "Model",
+      "dailyQuota": "Daily quota",
+      "tokens": "{{count}} tokens",
+      "usedToday": "Used today",
+      "resetAt": "Next reset",
+      "resetHint": "Free quota resets every UTC day; unused tokens do not carry over.",
       "upgrade": "Upgrade",
       "renew": "Renew"
     },
     "usage": {
       "title": "Model usage",
-      "monthlyQuota": "Monthly quota",
+      "dailyQuota": "Today's quota",
       "remaining": "Remaining",
       "resetAt": "Resets {{time}}",
       "tokens": "{{used}} / {{total}} tokens",
@@ -340,8 +339,10 @@
       "description": "The team plan supports member quota allocation and shared usage reporting. It will appear here once activated.",
       "action": "Learn about team plans"
     },
-    "comingSoon": "Subscriptions are not available yet — stay tuned.",
-    "previewHint": "Sample plan data is shown until the subscription API is connected."
+    "error": {
+      "title": "Failed to load quota details"
+    },
+    "comingSoon": "Subscriptions are not available yet — stay tuned."
   },
   "billing": {
     "title": "Billing & redemption",

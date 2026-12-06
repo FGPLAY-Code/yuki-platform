@@ -201,6 +201,15 @@ export interface BackendDashboard {
   recentLogs: BackendLog[]
 }
 
+/** Tide Plan 每日免费额度状态（按 UTC 自然日重置）。 */
+export interface BackendPlanStatus {
+  modelName: string
+  dailyTokens: number
+  usedTokens: number
+  remainingTokens: number
+  resetAt: string
+}
+
 export interface BackendChannelSuggestion {
   channelId: number
   name: string

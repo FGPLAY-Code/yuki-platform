@@ -1,76 +1,65 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 import { Info, RefreshCw, Sparkles, Users, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Switch } from '@/components/ui/switch'
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { endpoints } from '@/lib/api'
+import { errorMessage } from '@/lib/api-client'
 import { formatFullDateTime, formatTokens } from '@/lib/format'
-
-const DAY_MS = 86_400_000
-
-/** 订阅后端就绪前的展示数据：接口接入后替换为查询结果即可。 */
-function demoPlan() {
-  const startAt = Date.now() - 3 * DAY_MS
-  const endAt = startAt + 30 * DAY_MS
-  return {
-    tier: 'Lite',
-    startAt: new Date(startAt).toISOString(),
-    endAt: new Date(endAt).toISOString(),
-    quotaTotal: 10_000_000,
-    quotaUsed: 3_650_000,
-  }
-}
 
 export function TidePlanPage() {
   const { t } = useTranslation('user')
   const navigate = useNavigate()
   const [scope, setScope] = useState<'personal' | 'team'>('personal')
-  const [autoRenew, setAutoRenew] = useState(false)
-  const [updatedAt, setUpdatedAt] = useState(() => new Date())
-  const [refreshing, setRefreshing] = useState(false)
-  const [usageRefreshing, setUsageRefreshing] = useState(false)
-  const [plan, setPlan] = useState(demoPlan)
+  const [refreshingUsage, setRefreshingUsage] = useState(false)
 
-  const remainingDays = Math.max(
-    0,
-    Math.ceil((new Date(plan.endAt).getTime() - Date.now()) / DAY_MS),
-  )
-  const remainingRatio = 1 - plan.quotaUsed / plan.quotaTotal
-  const remainingPercent = Math.round(remainingRatio * 1000) / 10
+  const planQuery = useQuery({
+    queryKey: ['plan'],
+    queryFn: endpoints.plan,
+    staleTime: 30_000,
+  })
+  const plan = planQuery.data
+  const limit = plan?.dailyTokens ?? 0
+  const used = plan?.usedTokens ?? 0
+  const remaining = plan?.remainingTokens ?? 0
+  const resetAt = plan?.resetAt ?? new Date().toISOString()
+  const ratio = limit > 0 ? remaining / limit : 0
+  const percent = Math.round(ratio * 1000) / 10
+  const updatedAt = new Date(planQuery.dataUpdatedAt || Date.now())
 
-  function refresh() {
-    setRefreshing(true)
-    window.setTimeout(() => {
-      setUpdatedAt(new Date())
-      setRefreshing(false)
-    }, 500)
-  }
-
-  /** 手动拉取最新额度（不做轮询）。订阅接口接入后这里改成真实请求。 */
-  function refreshUsage() {
-    if (usageRefreshing) return
-    setUsageRefreshing(true)
-    window.setTimeout(() => {
-      setPlan(demoPlan())
-      setUpdatedAt(new Date())
-      setUsageRefreshing(false)
+  async function refreshUsage() {
+    if (refreshingUsage) return
+    setRefreshingUsage(true)
+    try {
+      const result = await planQuery.refetch()
+      if (result.error) {
+        toast.error(errorMessage(result.error))
+        return
+      }
       toast.success(t('tidePlan.usage.refreshed'))
-    }, 500)
+    } finally {
+      setRefreshingUsage(false)
+    }
   }
 
   function comingSoon() {
     toast.info(t('tidePlan.comingSoon'))
   }
+
+  const lastUpdated = t('tidePlan.plan.lastUpdated', {
+    time: formatFullDateTime(updatedAt.toISOString()),
+  })
 
   return (
     <>
@@ -118,6 +107,23 @@ export function TidePlanPage() {
             {t('tidePlan.teamEmpty.action')}
           </Button>
         </Card>
+      ) : planQuery.isError ? (
+        <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
+          <h3 className="text-[15px] font-semibold text-fg">
+            {t('tidePlan.error.title')}
+          </h3>
+          <p className="mt-1.5 text-[13px] text-fg-secondary">
+            {errorMessage(planQuery.error)}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-5"
+            onClick={() => void planQuery.refetch()}
+          >
+            {t('actions.retry')}
+          </Button>
+        </Card>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[360px_minmax(0,1fr)]">
           <Card className="p-5">
@@ -127,23 +133,19 @@ export function TidePlanPage() {
                   {t('tidePlan.plan.personal')}
                 </h2>
                 <Badge variant="primary" size="sm">
-                  {t('tidePlan.plan.tier', { tier: plan.tier })}
+                  {t('tidePlan.plan.badge')}
                 </Badge>
               </div>
               <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label={t('tidePlan.plan.refresh')}
-                onClick={refresh}
+                onClick={() => void planQuery.refetch()}
               >
-                <RefreshCw className={cn(refreshing && 'animate-spin')} />
+                <RefreshCw className={cn(planQuery.isFetching && 'animate-spin')} />
               </Button>
             </div>
-            <p className="mt-1 text-[11.5px] text-fg-tertiary">
-              {t('tidePlan.plan.lastUpdated', {
-                time: formatFullDateTime(updatedAt.toISOString()),
-              })}
-            </p>
+            <p className="mt-1 text-[11.5px] text-fg-tertiary">{lastUpdated}</p>
 
             <div className="my-4 h-px bg-border/70" />
 
@@ -153,42 +155,30 @@ export function TidePlanPage() {
                   {t('tidePlan.plan.statusActive')}
                 </Badge>
               </InfoRow>
-              <InfoRow label={t('tidePlan.plan.remainingDays')}>
-                {t('tidePlan.plan.days', { count: remainingDays })}
+              <InfoRow label={t('tidePlan.plan.model')}>
+                {plan?.modelName ?? '—'}
               </InfoRow>
-              <InfoRow label={t('tidePlan.plan.startAt')}>
-                {formatFullDateTime(plan.startAt)}
+              <InfoRow label={t('tidePlan.plan.dailyQuota')}>
+                {t('tidePlan.plan.tokens', { count: formatTokens(limit) })}
+              </InfoRow>
+              <InfoRow label={t('tidePlan.plan.usedToday')}>
+                {t('tidePlan.plan.tokens', { count: formatTokens(used) })}
               </InfoRow>
               <InfoRow
-                label={t('tidePlan.plan.endAt')}
+                label={t('tidePlan.plan.resetAt')}
                 hint={
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Info className="size-3.5 text-fg-tertiary" />
                     </TooltipTrigger>
                     <TooltipContent side="top">
-                      {t('tidePlan.plan.endAtHint')}
+                      {t('tidePlan.plan.resetHint')}
                     </TooltipContent>
                   </Tooltip>
                 }
               >
-                {formatFullDateTime(plan.endAt)}
+                {formatFullDateTime(resetAt)}
               </InfoRow>
-            </div>
-
-            <div className="my-4 h-px bg-border/70" />
-
-            <div className="flex items-center justify-between">
-              <span className="text-[13px] text-fg-secondary">
-                {t('tidePlan.plan.autoRenew')}
-              </span>
-              <Switch
-                checked={autoRenew}
-                onCheckedChange={(checked) => {
-                  setAutoRenew(checked)
-                  comingSoon()
-                }}
-              />
             </div>
 
             <div className="mt-5 flex items-center gap-2">
@@ -207,11 +197,7 @@ export function TidePlanPage() {
                 <h3 className="text-[15px] font-semibold leading-6 text-fg">
                   {t('tidePlan.usage.title')}
                 </h3>
-                <p className="mt-1 text-[11.5px] text-fg-tertiary">
-                  {t('tidePlan.plan.lastUpdated', {
-                    time: formatFullDateTime(updatedAt.toISOString()),
-                  })}
-                </p>
+                <p className="mt-1 text-[11.5px] text-fg-tertiary">{lastUpdated}</p>
               </div>
               <Button
                 variant="secondary"
@@ -225,48 +211,45 @@ export function TidePlanPage() {
 
             <div className="mt-6">
               <h4 className="text-[15px] font-semibold text-fg">
-                {t('tidePlan.usage.monthlyQuota')}
+                {t('tidePlan.usage.dailyQuota')}
               </h4>
               <div className="mt-3 flex items-baseline gap-3">
                 <span className="text-[12.5px] text-fg-secondary">
                   {t('tidePlan.usage.remaining')}
                 </span>
                 <span className="text-gradient-brand text-[26px] font-semibold leading-none tabular">
-                  {remainingPercent}%
+                  {percent}%
                 </span>
               </div>
               <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-white/[0.07]">
                 <div
                   className="bg-brand-gradient h-full rounded-full transition-[width] duration-500 ease-out"
-                  style={{ width: `${remainingRatio * 100}%` }}
+                  style={{ width: `${ratio * 100}%` }}
                 />
               </div>
               <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-fg-tertiary">
                 <span>
                   {t('tidePlan.usage.resetAt', {
-                    time: formatFullDateTime(plan.endAt),
+                    time: formatFullDateTime(resetAt),
                   })}
                 </span>
                 <span className="font-mono tabular">
                   {t('tidePlan.usage.tokens', {
-                    used: formatTokens(plan.quotaUsed),
-                    total: formatTokens(plan.quotaTotal),
+                    used: formatTokens(used),
+                    total: formatTokens(limit),
                   })}
                 </span>
               </div>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] text-fg-tertiary">
-                {t('tidePlan.previewHint')}
-              </p>
+            <div className="mt-8 flex flex-wrap items-center justify-end gap-3">
               <Button
                 variant="primary"
                 size="sm"
-                disabled={usageRefreshing}
+                disabled={refreshingUsage}
                 onClick={refreshUsage}
               >
-                <RefreshCw className={cn(usageRefreshing && 'animate-spin')} />
+                <RefreshCw className={cn(refreshingUsage && 'animate-spin')} />
                 {t('tidePlan.usage.refreshQuota')}
               </Button>
             </div>

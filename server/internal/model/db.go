@@ -40,5 +40,6 @@ func AutoMigrate(db *gorm.DB) error {
 		&ModelPricing{},
 		&Setting{},
 		&AuditLog{},
+		&PlanDailyUsage{},
 	)
 }

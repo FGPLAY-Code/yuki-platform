@@ -389,6 +389,26 @@ func (s *Service) SelectChannel(ctx context.Context, group, modelName string, ex
 		return nil, "", apperr.Internal(err)
 	}
 
+	// 模型级优先级：abilities.priority 非 0 时覆盖渠道优先级，
+	// 用于同一模型的多渠道降级顺序（例如 Qwen3.8 27B：HCN → CF → Groq）。
+	var overrides []model.Ability
+	if err := s.DB.WithContext(ctx).
+		Select("channel_id", "priority").
+		Where(`"group" = ? AND model = ? AND priority <> 0`, group, modelName).
+		Find(&overrides).Error; err != nil {
+		return nil, "", apperr.Internal(err)
+	}
+	priorityOf := make(map[uint64]int, len(overrides))
+	for _, row := range overrides {
+		priorityOf[row.ChannelID] = row.Priority
+	}
+	effective := func(ch model.Channel) int {
+		if p, ok := priorityOf[ch.ID]; ok {
+			return p
+		}
+		return ch.Priority
+	}
+
 	filtered := candidates[:0]
 	maxPriority := -1 << 31
 	for _, ch := range candidates {
@@ -396,8 +416,8 @@ func (s *Service) SelectChannel(ctx context.Context, group, modelName string, ex
 			continue
 		}
 		filtered = append(filtered, ch)
-		if ch.Priority > maxPriority {
-			maxPriority = ch.Priority
+		if p := effective(ch); p > maxPriority {
+			maxPriority = p
 		}
 	}
 	if len(filtered) == 0 {
@@ -407,7 +427,7 @@ func (s *Service) SelectChannel(ctx context.Context, group, modelName string, ex
 	top := filtered[:0]
 	total := 0
 	for _, ch := range filtered {
-		if ch.Priority == maxPriority {
+		if effective(ch) == maxPriority {
 			top = append(top, ch)
 			weight := ch.Weight
 			if weight < 1 {
@@ -535,6 +555,19 @@ func (s *Service) buildChannel(existing *model.Channel, in ChannelInput) (*model
 }
 
 func (s *Service) syncAbilities(tx *gorm.DB, ch *model.Channel) error {
+	// 重建路由索引时保留已有的模型级优先级，避免改渠道配置把降级顺序清空。
+	var previous []model.Ability
+	if err := tx.Select(`"group", model, priority`).
+		Where("channel_id = ?", ch.ID).Find(&previous).Error; err != nil {
+		return err
+	}
+	priorityOf := make(map[string]int, len(previous))
+	for _, row := range previous {
+		if row.Priority != 0 {
+			priorityOf[row.Group+"\x00"+row.Model] = row.Priority
+		}
+	}
+
 	if err := tx.Where("channel_id = ?", ch.ID).Delete(&model.Ability{}).Error; err != nil {
 		return err
 	}
@@ -544,6 +577,7 @@ func (s *Service) syncAbilities(tx *gorm.DB, ch *model.Channel) error {
 		for _, name := range ch.Models {
 			rows = append(rows, model.Ability{
 				Group: group, Model: name, ChannelID: ch.ID, Enabled: enabled,
+				Priority: priorityOf[group+"\x00"+name],
 			})
 		}
 	}

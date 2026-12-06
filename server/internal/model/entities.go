@@ -126,11 +126,25 @@ type Channel struct {
 }
 
 // Ability 是 group × model → channel 的路由索引。
+// Priority 为 0 时继承渠道优先级；非 0 时按模型覆盖，用于同一模型的多渠道降级顺序。
 type Ability struct {
 	Group     string `gorm:"primaryKey;size:32" json:"group"`
 	Model     string `gorm:"primaryKey;size:64" json:"model"`
 	ChannelID uint64 `gorm:"primaryKey" json:"channelId"`
 	Enabled   bool   `gorm:"not null;default:true" json:"enabled"`
+	Priority  int    `gorm:"not null;default:0" json:"priority"`
+}
+
+// PlanDailyUsage 记录用户每天在 Tide Plan 免费模型上的 token 用量。
+type PlanDailyUsage struct {
+	ID          uint64    `gorm:"primaryKey" json:"id"`
+	UserID      uint64    `gorm:"not null;uniqueIndex:idx_plan_daily_user_day_model" json:"userId"`
+	Day         time.Time `gorm:"type:date;not null;uniqueIndex:idx_plan_daily_user_day_model" json:"day"`
+	ModelName   string    `gorm:"size:64;not null;uniqueIndex:idx_plan_daily_user_day_model" json:"modelName"`
+	TokensUsed  int64     `gorm:"not null;default:0" json:"tokensUsed"`
+	TokensLimit int64     `gorm:"not null" json:"tokensLimit"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
 }
 
 // Redemption 兑换码（只存哈希），同时记录生成批次用于管理。

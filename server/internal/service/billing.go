@@ -30,6 +30,8 @@ type SettleInput struct {
 	IP               string
 	LatencyMs        int
 	Content          string
+	// Pricing 用于 Tide Plan 免费额度折算；为空时按 ActualQuota 原值结算。
+	Pricing *model.ModelPricing
 }
 
 // FailInput 是一次失败请求的回冲数据。
@@ -221,6 +223,7 @@ func (s *Service) PreDeduct(ctx context.Context, userID, tokenID uint64, estimat
 }
 
 // Settle 结算：退还差额、累计已用额度、写消费流水。
+// Tide Plan 模型会先抵扣当天免费额度，只对超出部分计费。
 // 为了不出现超扣，实际消费以预扣额为上限（estimate 已包含 max_tokens 上界）。
 func (s *Service) Settle(ctx context.Context, in SettleInput) (charged, remaining int64, err error) {
 	charged = in.ActualQuota
@@ -229,15 +232,27 @@ func (s *Service) Settle(ctx context.Context, in SettleInput) (charged, remainin
 	}
 	if charged > in.Hold.Estimate {
 		charged = in.Hold.Estimate
-		if in.Content == "" {
-			in.Content = "实际用量超过预扣上界，按上界结算"
-		} else {
-			in.Content += "；实际用量超过预扣上界，按上界结算"
+		if in.Hold.Estimate > 0 {
+			in.Content = appendNote(in.Content, "实际用量超过预扣上界，按上界结算")
 		}
 	}
-	refund := in.Hold.Estimate - charged
 
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		if in.Pricing != nil && s.IsPlanModel(in.ModelName) {
+			free, freeErr := s.consumePlanTokens(tx, in.Hold.UserID, in.ModelName, in.PromptTokens+in.CompletionTokens)
+			if freeErr != nil {
+				return freeErr
+			}
+			charged = s.planCharge(in.Pricing, in.PromptTokens, in.CompletionTokens, free)
+			if charged > in.Hold.Estimate {
+				charged = in.Hold.Estimate
+			}
+			if free > 0 {
+				in.Content = appendNote(in.Content, fmt.Sprintf("每日免费额度抵扣 %d tokens", free))
+			}
+		}
+		refund := in.Hold.Estimate - charged
+
 		if err := tx.Exec(
 			`UPDATE users SET quota = quota + ?, used_quota = used_quota + ?,
 			 request_count = request_count + 1, updated_at = now()
@@ -376,6 +391,19 @@ func (s *Service) currentQuota(ctx context.Context, userID uint64) int64 {
 	var quota int64
 	_ = s.DB.WithContext(ctx).Model(&model.User{}).Where("id = ?", userID).Pluck("quota", &quota).Error
 	return quota
+}
+
+// Balance 返回用户当前余额（quota），用于响应头等只读场景。
+func (s *Service) Balance(ctx context.Context, userID uint64) int64 {
+	return s.currentQuota(ctx, userID)
+}
+
+// appendNote 把一段结算说明追加到流水内容里。
+func appendNote(content, note string) string {
+	if content == "" {
+		return note
+	}
+	return content + "；" + note
 }
 
 // PricingSnapshot 生成可写入流水的计价快照文本。

@@ -39,6 +39,29 @@ type Handler struct {
 	client *http.Client
 }
 
+// acquireHold 预扣余额；当 Tide Plan 免费额度能覆盖整次请求时返回零预扣 hold，
+// 这样余额为 0 的用户也能使用每日免费额度。
+func (h *Handler) acquireHold(ctx context.Context, userID, tokenID uint64, modelName, requestID string, estimatedTokens int, estimate int64) (*store.Hold, int64, error) {
+	if h.S.IsPlanModel(modelName) {
+		status, err := h.S.PlanStatus(ctx, userID)
+		if err == nil && status.RemainingTokens >= int64(estimatedTokens) {
+			now := time.Now().UTC()
+			return &store.Hold{
+				RequestID: requestID,
+				UserID:    userID,
+				TokenID:   tokenID,
+				Estimate:  0,
+				CreatedAt: now.Unix(),
+				ExpiresAt: now.Add(15 * time.Minute).Unix(),
+			}, h.S.Balance(ctx, userID), nil
+		}
+	}
+	if err := h.S.QuotaPrecheck(ctx, userID, estimate); err != nil {
+		return nil, 0, err
+	}
+	return h.S.PreDeduct(ctx, userID, tokenID, estimate, requestID)
+}
+
 func New(s *service.Service, log *slog.Logger) *Handler {
 	transport := &http.Transport{
 		Proxy:                 http.ProxyFromEnvironment,
@@ -109,11 +132,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 	}
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, maxTokens)
 
-	if err := h.S.QuotaPrecheck(c.Request.Context(), user.ID, estimate); err != nil {
-		apperr.Abort(c, err)
-		return
-	}
-	hold, remaining, err := h.S.PreDeduct(c.Request.Context(), user.ID, token.ID, estimate, requestID)
+	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+maxTokens, estimate)
 	if err != nil {
 		apperr.Abort(c, err)
 		return
@@ -253,7 +272,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-			Hold: *hold, ActualQuota: actual, CostQuota: costQuota,
+			Hold: *hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
 			PromptTokens: promptTokens, CompletionTokens: completionTokens,
 			ChannelID: channel.ID, ModelName: req.Model, RequestID: requestID,
 			IP: c.ClientIP(), LatencyMs: latency,
@@ -414,7 +433,7 @@ func (h *Handler) Embeddings(c *gin.Context) {
 		}
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-			Hold: *hold, ActualQuota: actual, CostQuota: costQuota,
+			Hold: *hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
 			PromptTokens: promptTokens, ChannelID: channel.ID,
 			ModelName: req.Model, RequestID: requestID, IP: c.ClientIP(),
 			LatencyMs: latency, Content: service.PricingSnapshot(pricing),
@@ -604,7 +623,7 @@ loop:
 	actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
 	costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
 	_, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-		Hold: hold, ActualQuota: actual, CostQuota: costQuota,
+		Hold: hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
 		PromptTokens: promptTokens, CompletionTokens: completionTokens,
 		ChannelID: channelID, ModelName: downstreamModel, RequestID: requestID,
 		IP: c.ClientIP(), LatencyMs: latency,

@@ -102,6 +102,16 @@ func (h *Handler) Self(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
+// MyPlan 返回 Tide Plan 的每日免费额度状态。
+func (h *Handler) MyPlan(c *gin.Context) {
+	status, err := h.S.PlanStatus(c.Request.Context(), currentUser(c).ID)
+	if err != nil {
+		fail(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, status)
+}
+
 func (h *Handler) UpdateSelf(c *gin.Context) {
 	var in service.UpdateSelfInput
 	if !bindJSON(c, &in) {

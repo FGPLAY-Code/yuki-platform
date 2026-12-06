@@ -58,6 +58,7 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 	{
 		user.GET("/self", h.Self)
 		user.PUT("/self", h.UpdateSelf)
+		user.GET("/plan", h.MyPlan)
 		user.POST("/token", h.CreateToken)
 		user.GET("/token", h.ListTokens)
 		user.PUT("/token/:id", h.UpdateToken)

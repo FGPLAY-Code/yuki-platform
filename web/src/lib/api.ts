@@ -11,6 +11,7 @@ import type {
   BackendMargin,
   BackendModelAvailability,
   BackendModelProbe,
+  BackendPlanStatus,
   BackendPricing,
   BackendPublicSettings,
   BackendRedemption,
@@ -65,6 +66,7 @@ export const endpoints = {
     newPassword?: string
   }) => request<BackendUser>('/user/self', { method: 'PUT', json: input }),
   dashboard: () => request<BackendDashboard>('/user/dashboard'),
+  plan: () => request<BackendPlanStatus>('/user/plan'),
   myModels: () =>
     request<{ items: BackendModelAvailability[] }>('/user/models'),
   logs: (params?: {

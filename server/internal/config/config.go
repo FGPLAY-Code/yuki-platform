@@ -36,8 +36,12 @@ type Config struct {
 	HealthCheckMinutes    int   `yaml:"health_check_minutes"`
 	// ModelProbeMinutes 是模型级连通性巡检周期（已上架/暂停服务的模型）。
 	ModelProbeMinutes int `yaml:"model_probe_minutes"`
-	ShutdownSeconds   int `yaml:"shutdown_seconds"`
-	MetricsPort       int `yaml:"metrics_port"`
+	// PlanModel 是 Tide Plan 免费额度覆盖的模型；留空表示关闭每日免费额度。
+	PlanModel string `yaml:"plan_model"`
+	// PlanDailyTokens 是每个用户每天在该模型上可免费使用的 token 数。
+	PlanDailyTokens int64 `yaml:"plan_daily_tokens"`
+	ShutdownSeconds int   `yaml:"shutdown_seconds"`
+	MetricsPort     int   `yaml:"metrics_port"`
 
 	RegisterEnabled   bool  `yaml:"register_enabled"`
 	RegisterGiftQuota int64 `yaml:"register_gift_quota"`
@@ -66,6 +70,8 @@ func defaults() *Config {
 		LogRetentionDays:      90,
 		HealthCheckMinutes:    5,
 		ModelProbeMinutes:     60,
+		PlanModel:             "Qwen3.8 27B",
+		PlanDailyTokens:       300_000,
 		ShutdownSeconds:       30,
 		MetricsPort:           9090,
 		RegisterEnabled:       true,
@@ -184,6 +190,8 @@ func applyEnv(c *Config) {
 	integer("LOG_RETENTION_DAYS", &c.LogRetentionDays)
 	integer("HEALTH_CHECK_MINUTES", &c.HealthCheckMinutes)
 	integer("MODEL_PROBE_MINUTES", &c.ModelProbeMinutes)
+	str("PLAN_MODEL", &c.PlanModel)
+	integer64("PLAN_DAILY_TOKENS", &c.PlanDailyTokens)
 	integer("SHUTDOWN_SECONDS", &c.ShutdownSeconds)
 	integer("METRICS_PORT", &c.MetricsPort)
 
