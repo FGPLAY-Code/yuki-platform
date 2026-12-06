@@ -19,8 +19,8 @@ import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { formatFullDateTime, formatTokens } from '@/lib/format'
 
-/** Tide 端点：与 /v1 的按量计费分离，走每日免费额度。 */
-const TIDE_BASE_URL = 'https://api.apinode.asia/tide/v1'
+/** Tide 端点：与 /v1 的按量计费分离，走每日免费额度。用当前域名，避免写死生产地址。 */
+const TIDE_BASE_URL = `${typeof window === 'undefined' ? '' : window.location.origin}/tide/v1`
 
 export function TidePlanPage() {
   const { t } = useTranslation('user')

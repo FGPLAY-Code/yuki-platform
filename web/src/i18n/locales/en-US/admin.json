@@ -146,7 +146,8 @@
       "azure": "Azure",
       "claude": "Claude",
       "gemini": "Gemini",
-      "custom": "Custom"
+      "custom": "Custom",
+      "responses": "Responses"
     },
     "table": {
       "channel": "Channel",

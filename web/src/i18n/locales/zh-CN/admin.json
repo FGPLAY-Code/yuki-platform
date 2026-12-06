@@ -146,7 +146,8 @@
       "azure": "Azure",
       "claude": "Claude",
       "gemini": "Gemini",
-      "custom": "自定义"
+      "custom": "自定义",
+      "responses": "Responses"
     },
     "table": {
       "channel": "渠道",

@@ -47,6 +47,9 @@ type Config struct {
 	RegisterGiftQuota int64 `yaml:"register_gift_quota"`
 	// MaxConcurrencyUser 是单用户同时在途请求数上限；0 表示不限制。
 	MaxConcurrencyUser int `yaml:"max_concurrency_user"`
+	// TrustedProxies 是允许携带 X-Forwarded-For 的反代地址/网段。
+	// 默认只信任本机（Caddy）；Docker Compose 里 nginx 在桥接网段，需要在部署时放开。
+	TrustedProxies []string `yaml:"trusted_proxies"`
 	// RateLimitIP 用于登录/注册/兑换等未认证入口的防刷。
 	RateLimitIP string `yaml:"rate_limit_ip"`
 
@@ -77,6 +80,7 @@ func defaults() *Config {
 		RegisterEnabled:       true,
 		RegisterGiftQuota:     500_000,
 		MaxConcurrencyUser:    2,
+		TrustedProxies:        []string{"127.0.0.1", "::1"},
 		RateLimitIP:           "20/min",
 		InitRootUsername:      "root",
 	}
@@ -198,6 +202,18 @@ func applyEnv(c *Config) {
 	boolean("REGISTER_ENABLED", &c.RegisterEnabled)
 	integer64("REGISTER_GIFT_QUOTA", &c.RegisterGiftQuota)
 	integer("MAX_CONCURRENCY_USER", &c.MaxConcurrencyUser)
+	if v := strings.TrimSpace(os.Getenv("TRUSTED_PROXIES")); v != "" {
+		parts := strings.Split(v, ",")
+		proxies := make([]string, 0, len(parts))
+		for _, p := range parts {
+			if p = strings.TrimSpace(p); p != "" {
+				proxies = append(proxies, p)
+			}
+		}
+		if len(proxies) > 0 {
+			c.TrustedProxies = proxies
+		}
+	}
 	str("RATE_LIMIT_IP", &c.RateLimitIP)
 
 	str("INIT_ROOT_USERNAME", &c.InitRootUsername)

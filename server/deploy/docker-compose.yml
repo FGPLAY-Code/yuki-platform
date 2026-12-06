@@ -11,7 +11,7 @@ services:
     environment:
       POSTGRES_DB: yuki
       POSTGRES_USER: yuki
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-yuki-dev-pass}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD_required}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -23,7 +23,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:-yuki-dev-pass}", "--appendonly", "yes"]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD_required}", "--appendonly", "yes"]
     volumes:
       - redisdata:/data
     healthcheck:
@@ -32,7 +32,7 @@ services:
       timeout: 5s
       retries: 10
     environment:
-      REDIS_PASSWORD: ${REDIS_PASSWORD:-yuki-dev-pass}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD_required}
 
   app:
     build:
@@ -45,8 +45,10 @@ services:
       - ../.env
     environment:
       SERVER_PORT: "8080"
-      DATABASE_URL: postgres://yuki:${POSTGRES_PASSWORD:-yuki-dev-pass}@db:5432/yuki?sslmode=disable
-      REDIS_URL: redis://:${REDIS_PASSWORD:-yuki-dev-pass}@redis:6379/0
+      # Docker Compose 里 nginx 位于桥接网段，需信任该网段才能拿到真实客户端 IP。
+      TRUSTED_PROXIES: "127.0.0.1,::1,172.16.0.0/12"
+      DATABASE_URL: postgres://yuki:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD_required}@db:5432/yuki?sslmode=disable
+      REDIS_URL: redis://:${REDIS_PASSWORD:?REDIS_PASSWORD_required}@redis:6379/0
     expose:
       - "8080"
     depends_on:

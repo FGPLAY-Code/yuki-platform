@@ -88,7 +88,13 @@ export interface PricingModel {
   description: string
 }
 
-export type ChannelType = 'openai' | 'azure' | 'claude' | 'gemini' | 'custom'
+export type ChannelType =
+  | 'openai'
+  | 'azure'
+  | 'claude'
+  | 'gemini'
+  | 'responses'
+  | 'custom'
 
 export interface Channel {
   id: number

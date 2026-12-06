@@ -17,7 +17,9 @@ import { endpoints } from '@/lib/api'
 import { toPricingModel } from '@/lib/adapters'
 import { formatUSD } from '@/lib/format'
 
-const BASE_URL = 'https://api.apinode.asia/v1'
+// 用当前访问的域名生成示例，避免把生产地址写死进构建产物（自部署时会误导用户）。
+const ORIGIN = typeof window === 'undefined' ? '' : window.location.origin
+const BASE_URL = `${ORIGIN}/v1`
 
 const curlExample = `curl ${BASE_URL}/chat/completions \\
   -H "Authorization: Bearer $YUKI_API_KEY" \\
@@ -32,7 +34,7 @@ const openaiExample = `from openai import OpenAI
 
 client = OpenAI(
     api_key="sk-yuki-...",
-    base_url="https://api.apinode.asia/v1",
+    base_url="${BASE_URL}",
 )
 
 resp = client.chat.completions.create(
@@ -45,7 +47,7 @@ const anthropicExample = `from anthropic import Anthropic
 
 client = Anthropic(
     api_key="sk-yuki-...",
-    base_url="https://api.apinode.asia",
+    base_url="${ORIGIN}",
 )
 
 msg = client.messages.create(

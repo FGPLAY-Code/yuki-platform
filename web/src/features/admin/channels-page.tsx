@@ -64,16 +64,25 @@ const typeLabelKeys: Record<ChannelType, string> = {
   azure: 'channels.types.azure',
   claude: 'channels.types.claude',
   gemini: 'channels.types.gemini',
+  responses: 'channels.types.responses',
   custom: 'channels.types.custom',
 }
 
-const typeOptions: ChannelType[] = ['openai', 'azure', 'claude', 'gemini', 'custom']
+const typeOptions: ChannelType[] = [
+  'openai',
+  'azure',
+  'claude',
+  'gemini',
+  'responses',
+  'custom',
+]
 
 const typeDefaults: Record<ChannelType, string[]> = {
   openai: ['gpt-4o', 'gpt-4o-mini', 'o4-mini'],
   azure: ['gpt-4o', 'gpt-4o-mini'],
   claude: ['claude-sonnet-4', 'claude-opus-4'],
   gemini: ['gemini-2.5-pro', 'gemini-2.5-flash'],
+  responses: [],
   custom: [],
 }
 
@@ -82,6 +91,7 @@ const typeBaseUrls: Record<ChannelType, string> = {
   azure: 'https://{resource}.openai.azure.com',
   claude: 'https://api.anthropic.com',
   gemini: 'https://generativelanguage.googleapis.com',
+  responses: 'https://api.openai.com',
   custom: 'https://api.example.com/v1',
 }
 
@@ -90,6 +100,7 @@ const typeBadge: Record<ChannelType, 'default' | 'info' | 'primary' | 'success' 
   azure: 'info',
   claude: 'warning',
   gemini: 'success',
+  responses: 'info',
   custom: 'default',
 }
 
@@ -98,6 +109,7 @@ const typeToInt: Record<ChannelType, number> = {
   azure: 2,
   claude: 3,
   gemini: 4,
+  responses: 5,
   custom: 8,
 }
 

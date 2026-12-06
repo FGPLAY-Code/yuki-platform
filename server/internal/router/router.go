@@ -20,9 +20,12 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 	}
 
 	r := gin.New()
-	// 只信任本机反代（Caddy）转发的客户端 IP；否则直连后端时可以用
-	// 伪造的 X-Forwarded-For 绕过 IP 白名单和登录限流。
-	_ = r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+	// 只信任部署时声明的反代地址；默认仅本机（Caddy）。
+	// 未列入的地址直连后端时，伪造的 X-Forwarded-For 会被忽略。
+	if err := r.SetTrustedProxies(cfg.TrustedProxies); err != nil {
+		log.Warn("invalid trusted proxies; falling back to loopback only", "err", err)
+		_ = r.SetTrustedProxies([]string{"127.0.0.1", "::1"})
+	}
 	r.Use(
 		middleware.RequestID(),
 		middleware.Recovery(log),

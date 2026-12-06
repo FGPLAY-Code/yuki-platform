@@ -1,3 +1,10 @@
+import os as _os
+import sys as _sys
+
+# 生产安全闸：这些脚本会改动生产数据/路由，必须显式确认后运行。
+if _os.environ.get("YUKI_TOOLS_CONFIRM") != "1":
+    _sys.exit("拒绝执行：该脚本会修改生产数据或路由。确认后用 YUKI_TOOLS_CONFIRM=1 重新运行。")
+
 import http.client
 import json
 import subprocess
@@ -47,6 +54,8 @@ jwt = login["accessToken"]
 user_id = login["user"]["id"]
 
 status, before = api("GET", "/user/plan", jwt=jwt)
+# 先快照现有路由开关，结束时按原值恢复（而不是盲开 true）。
+original_routes = sql("select channel_id||'='||enabled from abilities where model='Qwen3.8 27B' order by channel_id")
 print("plan before:", before)
 initial_used = before["usedTokens"]
 
@@ -98,7 +107,10 @@ try:
     print("fallback Groq:", status, (body or {}).get("usage"))
     print("fallback Groq log channel:", last_log()["channel"])
 finally:
-    sql("update abilities set enabled=true where model='Qwen3.8 27B' and channel_id in (19,20,21)")
+    for pair in original_routes.splitlines():
+        ch, enabled = pair.split("=")
+        sql(f"update abilities set enabled={'true' if enabled == 't' else 'false'} "
+            f"where model='Qwen3.8 27B' and channel_id={int(ch)}")
 
 try:
     # 4) 超出免费额度：把今日已用推到只剩 5 token

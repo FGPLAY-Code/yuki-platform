@@ -457,12 +457,32 @@ func (h *Handler) anthropicStream(
 }
 
 func estimateAnthropicTokens(system any, messages []anthropicMessage) int {
-	total := 4 + estimateTextTokens(contentText(system))
+	total := 4 + estimateTextTokens(contentText(system)) + mediaBlockTokens(system)
 	for _, msg := range messages {
-		total += 4 + estimateTextTokens(contentText(msg.Content))
+		total += 4 + estimateTextTokens(contentText(msg.Content)) + mediaBlockTokens(msg.Content)
 	}
 	if total < 1 {
 		return 1
+	}
+	return total
+}
+
+// mediaBlockTokens 给图片/文件等非文本块一个保守上界，避免 base64 内容按 0 token 通过预检。
+func mediaBlockTokens(content any) int {
+	parts, ok := content.([]any)
+	if !ok {
+		return 0
+	}
+	total := 0
+	for _, part := range parts {
+		m, ok := part.(map[string]any)
+		if !ok {
+			continue
+		}
+		switch m["type"] {
+		case "image", "document", "file", "input_image", "image_url":
+			total += imagePromptTokens
+		}
 	}
 	return total
 }

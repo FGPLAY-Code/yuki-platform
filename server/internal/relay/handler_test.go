@@ -37,11 +37,13 @@ func TestEstimatePromptTokens(t *testing.T) {
 	multi := []chatMessage{
 		{Role: "user", Content: []any{
 			map[string]any{"type": "text", "text": "describe this image"},
-			map[string]any{"type": "image_url"},
+			map[string]any{"type": "image_url", "image_url": map[string]any{
+				"url": "data:image/png;base64,AAAA",
+			}},
 		}},
 	}
-	if estimatePromptTokens(multi) <= 0 {
-		t.Fatal("multimodal prompt estimate should be positive")
+	if got := estimatePromptTokens(multi); got < imagePromptTokens {
+		t.Fatalf("image prompt estimate = %d, want >= %d", got, imagePromptTokens)
 	}
 }
 

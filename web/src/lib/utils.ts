@@ -23,15 +23,18 @@ export async function copyText(text: string) {
   }
 }
 
+/** CSV 单元格：中和公式注入（= + - @ 开头的值会被 Excel 当公式执行）后再加引号。 */
+function csvCell(cell: string | number) {
+  let text = String(cell)
+  if (/^[=+\-@\t\r]/.test(text)) {
+    text = `'${text}`
+  }
+  return `"${text.replace(/"/g, '""')}"`
+}
+
 /** 生成并触发下载 UTF-8 CSV（带 BOM，Excel 中文不乱码） */
 export function downloadCSV(filename: string, rows: (string | number)[][]) {
-  const csv = rows
-    .map((row) =>
-      row
-        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
-        .join(','),
-    )
-    .join('\n')
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\n')
   const blob = new Blob([`\uFEFF${csv}`], {
     type: 'text/csv;charset=utf-8',
   })

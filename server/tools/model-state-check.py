@@ -1,3 +1,10 @@
+import os as _os
+import sys as _sys
+
+# 生产安全闸：这些脚本会改动生产数据/路由，必须显式确认后运行。
+if _os.environ.get("YUKI_TOOLS_CONFIRM") != "1":
+    _sys.exit("拒绝执行：该脚本会修改生产数据或路由。确认后用 YUKI_TOOLS_CONFIRM=1 重新运行。")
+
 import http.client
 import json
 import subprocess
@@ -112,19 +119,24 @@ status, created = api("POST", "/admin/pricing", {
     "quotaPerCall": 0, "enabled": False, "costModelRatio": 0, "costCompletionRatio": 1,
 }, jwt)
 print("create probe-test:", status)
-status, probe = api("POST", "/admin/model/probe", {"modelName": "__probe_test"}, jwt=jwt)
-print("probe no-channel:", status, probe)
-api("DELETE", "/admin/pricing?model=__probe_test", jwt=jwt)
+try:
+    status, probe = api("POST", "/admin/model/probe", {"modelName": "__probe_test"}, jwt=jwt)
+    print("probe no-channel:", status, probe)
+finally:
+    # 无论探测是否异常，都删掉临时模型，避免留在计价表里。
+    api("DELETE", "/admin/pricing?model=__probe_test", jwt=jwt)
 
-# 6) 手动下架 → 广场消失；恢复上架
-status, body = update_row(target, status=3)
-print("delist:", status)
-status, public = api("GET", "/pricing")
-print("public after delist:", sorted(i["modelName"] for i in public["items"]))
-status, probe = api("POST", "/admin/model/probe", {"modelName": target}, jwt=jwt)
-print("probe while delisted:", probe)
-status, body = update_row(target, status=1)
-print("restore active:", status, body.get("status") if isinstance(body, dict) else body)
+# 6) 手动下架 → 广场消失；恢复上架（finally 保证异常时也会恢复）
+try:
+    status, body = update_row(target, status=3)
+    print("delist:", status)
+    status, public = api("GET", "/pricing")
+    print("public after delist:", sorted(i["modelName"] for i in public["items"]))
+    status, probe = api("POST", "/admin/model/probe", {"modelName": target}, jwt=jwt)
+    print("probe while delisted:", probe)
+finally:
+    status, body = update_row(target, status=1)
+    print("restore active:", status, body.get("status") if isinstance(body, dict) else body)
 status, public = api("GET", "/pricing")
 entry = next(i for i in public["items"] if i["modelName"] == target)
 print("final public:", entry["modelName"], entry.get("serviceStatus"))

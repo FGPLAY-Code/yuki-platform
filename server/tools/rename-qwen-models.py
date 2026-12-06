@@ -1,3 +1,10 @@
+import os as _os
+import sys as _sys
+
+# 生产安全闸：这些脚本会改动生产数据/路由，必须显式确认后运行。
+if _os.environ.get("YUKI_TOOLS_CONFIRM") != "1":
+    _sys.exit("拒绝执行：该脚本会修改生产数据或路由。确认后用 YUKI_TOOLS_CONFIRM=1 重新运行。")
+
 import http.client
 import json
 import subprocess

@@ -38,6 +38,9 @@ const (
 	maxSSELineBytes = 1 << 20
 	// 模型名长度上限，与 model_pricings.model_name 列宽一致。
 	maxModelNameLen = 64
+	// 单个图片/文件/音频块计入 prompt 估算的上界（vision 计费按图块算，
+	// 不能让 base64 图片按 0 token 过预检，否则结算会被预扣上界截断而少收）。
+	imagePromptTokens = 16384
 )
 
 // Handler 是 OpenAI 兼容数据面的入口。
@@ -642,15 +645,21 @@ loop:
 	if err := scanner.Err(); err != nil {
 		streamErr = err.Error()
 	}
+	latency := int(time.Since(start).Milliseconds())
+
+	// 上游返回 200 后在给出任何增量前就断流：按失败处理并全额回冲，
+	// 不能向下游发 [DONE] 伪装成功（否则用户会按 prompt 估算被扣费）。
+	if !wroteAny && streamErr != "" {
+		h.failRequest(c, hold, channelID, downstreamModel, "流式上游中断："+streamErr, latency)
+		return streamResult{Status: "error"}
+	}
 
 	for _, chunk := range translator.Final() {
 		writeChunk(chunk)
 	}
 	_, _ = c.Writer.WriteString("data: [DONE]\n\n")
 	flusher.Flush()
-	wroteAny = true
 
-	latency := int(time.Since(start).Milliseconds())
 	usage := translator.Usage()
 	promptTokens := usage.PromptTokens
 	if promptTokens <= 0 {
@@ -666,10 +675,6 @@ loop:
 	settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	if !wroteAny && streamErr != "" {
-		h.failRequest(c, hold, channelID, downstreamModel, "流式上游中断："+streamErr, latency)
-		return streamResult{Status: "error", PromptTokens: promptTokens, CompletionTokens: completionTokens}
-	}
 	if clientGone(c) {
 		// 客户端断开：按已产生的用量结算，避免继续向上游拉流。
 		streamErr = "客户端断开"
@@ -822,10 +827,18 @@ func estimatePromptTokens(messages []chatMessage) int {
 			total += estimateTextTokens(content)
 		case []any:
 			for _, part := range content {
-				if m, ok := part.(map[string]any); ok {
-					if text, ok := m["text"].(string); ok {
-						total += estimateTextTokens(text)
-					}
+				m, ok := part.(map[string]any)
+				if !ok {
+					continue
+				}
+				if text, ok := m["text"].(string); ok {
+					total += estimateTextTokens(text)
+					continue
+				}
+				// 图片/文件/音频按固定上界计，避免 base64 内容被当成 0 token。
+				switch m["type"] {
+				case "image_url", "input_image", "image", "file", "input_file", "input_audio":
+					total += imagePromptTokens
 				}
 			}
 		}

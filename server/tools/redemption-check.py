@@ -1,3 +1,10 @@
+import os as _os
+import sys as _sys
+
+# 生产安全闸：这些脚本会改动生产数据/路由，必须显式确认后运行。
+if _os.environ.get("YUKI_TOOLS_CONFIRM") != "1":
+    _sys.exit("拒绝执行：该脚本会修改生产数据或路由。确认后用 YUKI_TOOLS_CONFIRM=1 重新运行。")
+
 import json
 import subprocess
 import urllib.error
@@ -117,7 +124,8 @@ try:
 finally:
     # 清理测试卡密与充值记录，并把测试充值扣回，避免污染正式数据。
     for batch_no in created_batches:
-        sql("DELETE FROM logs WHERE type = 1 AND content LIKE '%%%s%%'" % batch_no)
+        # 精确匹配流水内容，避免用 LIKE 模糊匹配误删其他批次的记录。
+        sql("DELETE FROM logs WHERE type = 1 AND content = '兑换码充值 · 批次 %s'" % batch_no)
         sql("DELETE FROM redemptions WHERE batch_no = '%s'" % batch_no)
     if redeemed_quota:
         sql("UPDATE users SET quota = quota - %d WHERE id = %d" % (redeemed_quota, root_id))

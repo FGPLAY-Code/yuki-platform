@@ -80,7 +80,7 @@ const CHANNEL_TYPES: Record<number, ChannelType> = {
   2: 'azure',
   3: 'claude',
   4: 'gemini',
-  5: 'openai',
+  5: 'responses',
   8: 'custom',
 }
 

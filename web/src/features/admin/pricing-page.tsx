@@ -107,12 +107,15 @@ export function AdminPricingPage() {
   }
 
   function buildPayload(row: PriceRow) {
-    const input = Number(row.input)
-    const output = Number(row.output)
-    if (!Number.isFinite(input) || input < 0) {
+    // Number('') === 0：空输入必须显式拦截，否则「清空 + 保存」会把模型改成 0 价。
+    const rawInput = row.input.trim()
+    const rawOutput = row.output.trim()
+    const input = Number(rawInput)
+    const output = Number(rawOutput)
+    if (rawInput === '' || !Number.isFinite(input) || input < 0) {
       throw new Error(t('pricing.error.inputInvalid'))
     }
-    if (!Number.isFinite(output) || output < 0) {
+    if (rawOutput === '' || !Number.isFinite(output) || output < 0) {
       throw new Error(t('pricing.error.outputInvalid'))
     }
 
