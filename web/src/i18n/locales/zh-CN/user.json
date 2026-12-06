@@ -304,12 +304,8 @@
     "title": "Tide Plan",
     "description": "查看 Tide Plan 套餐内用量详情。",
     "viewModels": "查看支持模型",
-    "scope": {
-      "personal": "个人版",
-      "team": "团队版"
-    },
     "plan": {
-      "personal": "个人版",
+      "title": "Tide Plan Free",
       "badge": "每日免费",
       "lastUpdated": "最后更新 {{time}}",
       "refresh": "刷新",
@@ -334,11 +330,6 @@
       "quickStart": "快速接入",
       "refreshQuota": "刷新额度",
       "refreshed": "已获取最新额度"
-    },
-    "teamEmpty": {
-      "title": "团队版尚未开通",
-      "description": "团队版支持成员额度分配与统一用量统计，开通后在此查看。",
-      "action": "了解团队版"
     },
     "error": {
       "title": "额度信息加载失败"

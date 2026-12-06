@@ -304,12 +304,8 @@
     "title": "Tide Plan",
     "description": "Check the usage details included in your Tide Plan.",
     "viewModels": "View supported models",
-    "scope": {
-      "personal": "Personal",
-      "team": "Team"
-    },
     "plan": {
-      "personal": "Personal",
+      "title": "Tide Plan Free",
       "badge": "Daily free",
       "lastUpdated": "Updated {{time}}",
       "refresh": "Refresh",
@@ -334,11 +330,6 @@
       "quickStart": "Quick start",
       "refreshQuota": "Refresh quota",
       "refreshed": "Quota refreshed"
-    },
-    "teamEmpty": {
-      "title": "Team plan not activated",
-      "description": "The team plan supports member quota allocation and shared usage reporting. It will appear here once activated.",
-      "action": "Learn about team plans"
     },
     "error": {
       "title": "Failed to load quota details"

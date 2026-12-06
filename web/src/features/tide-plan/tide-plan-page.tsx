@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { useQuery } from '@tanstack/react-query'
-import { Info, RefreshCw, Sparkles, Users, Zap } from 'lucide-react'
+import { Info, RefreshCw, Sparkles, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
 import { CopyButton } from '@/components/shared/copy-button'
@@ -25,7 +25,6 @@ const TIDE_BASE_URL = 'https://api.apinode.asia/tide/v1'
 export function TidePlanPage() {
   const { t } = useTranslation('user')
   const navigate = useNavigate()
-  const [scope, setScope] = useState<'personal' | 'team'>('personal')
   const [refreshingUsage, setRefreshingUsage] = useState(false)
 
   const planQuery = useQuery({
@@ -72,46 +71,14 @@ export function TidePlanPage() {
         description={t('tidePlan.description')}
       />
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-0.5 rounded-control border border-border bg-bg-input p-0.5">
-          {(['personal', 'team'] as const).map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setScope(key)}
-              className={cn(
-                'h-7 rounded-[4px] px-3 text-[12.5px] transition-colors',
-                scope === key
-                  ? 'bg-bg-elevated text-fg shadow-[0_1px_2px_rgba(0,0,0,0.25)]'
-                  : 'text-fg-tertiary hover:text-fg-secondary',
-              )}
-            >
-              {t(`tidePlan.scope.${key}`)}
-            </button>
-          ))}
-        </div>
+      <div className="mb-5 flex justify-end">
         <Button variant="primary" onClick={() => navigate('/pricing')}>
           <Sparkles />
           {t('tidePlan.viewModels')}
         </Button>
       </div>
 
-      {scope === 'team' ? (
-        <Card className="flex flex-col items-center justify-center px-6 py-20 text-center">
-          <div className="flex size-12 items-center justify-center rounded-full bg-primary-subtle text-primary">
-            <Users className="size-5" />
-          </div>
-          <h3 className="mt-4 text-[15px] font-semibold text-fg">
-            {t('tidePlan.teamEmpty.title')}
-          </h3>
-          <p className="mt-1.5 max-w-sm text-[13px] text-fg-secondary">
-            {t('tidePlan.teamEmpty.description')}
-          </p>
-          <Button variant="secondary" size="sm" className="mt-5" onClick={comingSoon}>
-            {t('tidePlan.teamEmpty.action')}
-          </Button>
-        </Card>
-      ) : planQuery.isError ? (
+      {planQuery.isError ? (
         <Card className="flex flex-col items-center justify-center px-6 py-16 text-center">
           <h3 className="text-[15px] font-semibold text-fg">
             {t('tidePlan.error.title')}
@@ -134,7 +101,7 @@ export function TidePlanPage() {
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2">
                 <h2 className="text-[17px] font-semibold leading-6 text-fg">
-                  {t('tidePlan.plan.personal')}
+                  {t('tidePlan.plan.title')}
                 </h2>
                 <Badge variant="primary" size="sm">
                   {t('tidePlan.plan.badge')}
