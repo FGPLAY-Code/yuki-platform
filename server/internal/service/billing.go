@@ -99,6 +99,9 @@ func (s *Service) QuotaForTokens(p *model.ModelPricing, promptTokens, completion
 	if value < 1 {
 		return 1
 	}
+	if value > float64(math.MaxInt64) {
+		return math.MaxInt64
+	}
 	return int64(math.Ceil(value))
 }
 

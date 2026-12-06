@@ -93,6 +93,10 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		return
 	}
 	promptEstimate := promptUpperBound(estimateAnthropicTokens(req.System, req.Messages), rawBody)
+	if req.MaxTokens > maxRequestedTokens {
+		apperr.Abort(c, apperr.Invalid("max_tokens 超出允许范围"))
+		return
+	}
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, req.MaxTokens)
 	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+req.MaxTokens, estimate, false)
 	if err != nil {
@@ -104,6 +108,13 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 	attempts := int(h.S.SettingInt64(c.Request.Context(), "retry_times", int64(h.S.Cfg.RetryTimes)))
 	if attempts < 0 {
 		attempts = 0
+	}
+	// 非流式请求给整体超时，避免上游慢速滴流占用并发名额。
+	upstreamCtx := c.Request.Context()
+	if !req.Stream {
+		var cancel context.CancelFunc
+		upstreamCtx, cancel = context.WithTimeout(upstreamCtx, nonStreamTimeout)
+		defer cancel()
 	}
 	claudeChannelSeen := false
 
@@ -157,7 +168,7 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 		prep := &upstreamRequest{URL: claudeMessagesURL(channel.BaseURL), Body: payload, Headers: headers}
 
 		start := time.Now()
-		resp, err := h.doUpstream(c.Request.Context(), prep, req.Stream, requestID)
+		resp, err := h.doUpstream(upstreamCtx, prep, req.Stream, requestID)
 		if err != nil {
 			h.Log.Warn("anthropic upstream request failed", "err", err, "channel", channel.ID, "attempt", attempt)
 			metrics.IncUpstreamError(channel.Type, "connect")

@@ -30,6 +30,12 @@ const (
 	maxRequestBody = 10 << 20
 	// 单次请求最多向下游写出的响应体。
 	maxResponseBody = 32 << 20
+	// 单次请求允许声明的最大输出 token；超过直接拒绝，避免预扣额溢出或被高估。
+	maxRequestedTokens = 262144
+	// 非流式请求的整体超时：防止上游发完响应头后慢速滴流长期占用并发名额。
+	nonStreamTimeout = 5 * time.Minute
+	// 单行 SSE 事件的上限，防止上游发送超长行把内存打爆。
+	maxSSELineBytes = 1 << 20
 )
 
 // Handler 是 OpenAI 兼容数据面的入口。
@@ -136,6 +142,10 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 	if req.MaxCompletionTokens != nil && *req.MaxCompletionTokens > 0 {
 		maxTokens = *req.MaxCompletionTokens
 	}
+	if maxTokens > maxRequestedTokens {
+		apperr.Abort(c, apperr.Invalid("max_tokens 超出允许范围"))
+		return
+	}
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, maxTokens)
 
 	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+maxTokens, estimate, planScope)
@@ -159,6 +169,14 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 	attempts := int(h.S.SettingInt64(c.Request.Context(), "retry_times", int64(h.S.Cfg.RetryTimes)))
 	if attempts < 0 {
 		attempts = 0
+	}
+
+	// 非流式请求给一个整体超时，避免上游慢速滴流长期占用并发名额。
+	upstreamCtx := c.Request.Context()
+	if !req.Stream {
+		var cancel context.CancelFunc
+		upstreamCtx, cancel = context.WithTimeout(upstreamCtx, nonStreamTimeout)
+		defer cancel()
 	}
 
 	for attempt := 0; attempt <= attempts; attempt++ {
@@ -194,7 +212,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		}
 
 		start := time.Now()
-		resp, err := h.doUpstream(c.Request.Context(), prep, req.Stream, requestID)
+		resp, err := h.doUpstream(upstreamCtx, prep, req.Stream, requestID)
 		if err != nil {
 			h.Log.Warn("upstream request failed", "err", err, "channel", channel.ID, "attempt", attempt)
 			metrics.IncUpstreamError(channel.Type, "connect")
@@ -568,7 +586,8 @@ func (h *Handler) streamResponse(
 		return streamResult{Status: "error"}
 	}
 
-	reader := bufio.NewReader(resp.Body)
+	scanner := bufio.NewScanner(resp.Body)
+	scanner.Buffer(make([]byte, 64*1024), maxSSELineBytes)
 	translator := newStreamTranslator(channelType, downstreamModel)
 	streamErr := ""
 	wroteAny := false
@@ -586,32 +605,26 @@ func (h *Handler) streamResponse(
 	}
 
 loop:
-	for {
-		line, err := reader.ReadString('\n')
-		if len(line) > 0 {
-			trimmed := strings.TrimRight(line, "\r\n")
-			if strings.HasPrefix(trimmed, "data:") {
-				payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
-				if payload != "" {
-					chunks, terminal := translator.Translate([]byte(payload))
-					for _, chunk := range chunks {
-						writeChunk(chunk)
-					}
-					if terminal {
-						break loop
-					}
+	for scanner.Scan() {
+		trimmed := strings.TrimRight(scanner.Text(), "\r\n")
+		if strings.HasPrefix(trimmed, "data:") {
+			payload := strings.TrimSpace(strings.TrimPrefix(trimmed, "data:"))
+			if payload != "" {
+				chunks, terminal := translator.Translate([]byte(payload))
+				for _, chunk := range chunks {
+					writeChunk(chunk)
 				}
-			} else if strings.HasPrefix(trimmed, ":") {
-				_, _ = c.Writer.WriteString(trimmed + "\n")
-				flusher.Flush()
+				if terminal {
+					break loop
+				}
 			}
+		} else if strings.HasPrefix(trimmed, ":") {
+			_, _ = c.Writer.WriteString(trimmed + "\n")
+			flusher.Flush()
 		}
-		if err != nil {
-			if !errors.Is(err, io.EOF) {
-				streamErr = err.Error()
-			}
-			break
-		}
+	}
+	if err := scanner.Err(); err != nil {
+		streamErr = err.Error()
 	}
 
 	for _, chunk := range translator.Final() {
@@ -647,7 +660,7 @@ loop:
 	}
 	actual := h.S.QuotaForTokens(pricing, promptTokens, completionTokens)
 	costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
-	_, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
+	charged, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
 		Hold: hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
 		Plan:         c.GetBool(middleware.PlanScopeKey),
 		PromptTokens: promptTokens, CompletionTokens: completionTokens,
@@ -665,7 +678,7 @@ loop:
 	}
 	return streamResult{
 		Status: "ok", PromptTokens: promptTokens,
-		CompletionTokens: completionTokens, Quota: actual,
+		CompletionTokens: completionTokens, Quota: charged,
 	}
 }
 

@@ -53,3 +53,12 @@ func TestPlanChargePerCall(t *testing.T) {
 		t.Errorf("fully covered per-call = %d, want 0", got)
 	}
 }
+
+func TestQuotaForTokensClampsOverflow(t *testing.T) {
+	s := &Service{}
+	p := &model.ModelPricing{ModelRatio: 2, CompletionRatio: 100}
+	got := s.QuotaForTokens(p, 0, int(^uint(0)>>1))
+	if got <= 0 {
+		t.Fatalf("QuotaForTokens overflowed to %d, want positive clamp", got)
+	}
+}
