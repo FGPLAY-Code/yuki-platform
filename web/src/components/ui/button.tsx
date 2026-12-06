@@ -4,12 +4,12 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const buttonVariants = cva(
-  'focus-ring inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium transition-[background-color,color,border-color,box-shadow,transform,opacity] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
+  'focus-ring inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-control font-medium transition-[background-color,color,border-color,box-shadow,transform,opacity,filter] duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
         primary:
-          'bg-primary text-primary-fg shadow-[inset_0_1px_0_rgba(255,255,255,0.16),0_2px_10px_-2px_rgba(185,167,230,0.4)] hover:bg-primary-hover active:bg-primary-active',
+          'bg-brand-gradient text-primary-fg shadow-brand hover:brightness-[1.06] active:brightness-[0.96]',
         secondary:
           'border border-border bg-bg-card text-fg hover:border-border-strong hover:bg-bg-elevated',
         outline:

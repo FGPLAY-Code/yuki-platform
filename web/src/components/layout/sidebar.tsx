@@ -53,7 +53,7 @@ export function Sidebar() {
           cn(
             'reveal group relative flex h-10 items-center gap-3 rounded-control px-3 text-[13.5px] text-fg-secondary',
             'transition-colors duration-150 hover:bg-white/[0.05] hover:text-fg',
-            isActive && 'bg-white/[0.07] text-fg',
+            isActive && 'bg-primary-subtle text-fg',
             collapsed && 'justify-center px-0',
           )
         }
@@ -63,7 +63,7 @@ export function Sidebar() {
             {isActive && !collapsed && (
               <motion.span
                 layoutId="sidebar-active-indicator"
-                className="absolute inset-y-2 left-0 w-[2.5px] rounded-full bg-primary"
+                className="absolute inset-y-2 left-0 w-[2.5px] rounded-full bg-gradient-to-b from-accent via-primary to-info"
                 transition={{ type: 'spring', stiffness: 520, damping: 40 }}
               />
             )}

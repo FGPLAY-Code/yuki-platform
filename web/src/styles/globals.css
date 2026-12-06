@@ -19,16 +19,21 @@
 
   body {
     background-color: var(--color-bg-base);
-    /* Mica tint：极淡的品牌色渗入中性底 */
+    /* 品牌底色：雪藤紫 50% / 夜樱粉 40% / 雪青蓝 10% 的极淡渗色 */
     background-image:
       radial-gradient(
         1100px 520px at 8% -10%,
-        rgba(185, 167, 230, 0.07),
+        rgba(185, 167, 230, 0.14),
         transparent 62%
       ),
       radial-gradient(
-        900px 420px at 100% 0%,
-        rgba(156, 200, 245, 0.045),
+        900px 460px at 96% 4%,
+        rgba(245, 184, 203, 0.1),
+        transparent 60%
+      ),
+      radial-gradient(
+        760px 380px at 52% 108%,
+        rgba(156, 200, 245, 0.05),
         transparent 60%
       );
     background-attachment: fixed;

@@ -59,11 +59,11 @@ import {
 
 const shareColors = [
   palette.primary,
+  palette.accent,
+  palette.primaryBright,
   palette.info,
   palette.success,
   palette.warning,
-  palette.fgTertiary,
-  palette.primaryBright,
 ]
 
 export function DashboardPage() {

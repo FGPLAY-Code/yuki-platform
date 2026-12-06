@@ -11,5 +11,7 @@ export const palette = {
   warning: '#EFC271',
   danger: '#F07B8E',
   fgTertiary: '#6F6A7D',
-  bgBase: '#16151B',
+  bgBase: '#171324',
+  /** 品牌渐变三停靠点（与 tokens.css --gradient-brand 同步） */
+  gradientBrand: ['#F5B8CB', '#B9A7E6', '#9CC8F5'] as const,
 } as const

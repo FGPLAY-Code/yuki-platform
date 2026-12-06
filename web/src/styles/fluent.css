@@ -25,6 +25,17 @@
     border: 1px solid var(--color-border);
   }
 
+  /* 品牌渐变：粉→紫→蓝，用于主行动点与强调面 */
+  .bg-brand-gradient {
+    background-image: var(--gradient-brand);
+  }
+  .border-brand-gradient {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(var(--color-bg-card), var(--color-bg-card)) padding-box,
+      var(--gradient-brand) border-box;
+  }
+
   .focus-ring {
     outline: none;
   }
@@ -53,7 +64,7 @@
     transition: opacity 160ms ease-out;
     background: radial-gradient(
       240px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(255, 255, 255, 0.045),
+      rgba(245, 184, 203, 0.06),
       transparent 60%
     );
   }
@@ -69,7 +80,7 @@
   }
 
   .text-gradient-brand {
-    background: linear-gradient(120deg, #f2eff7 0%, #d9cdf7 45%, #b9a7e6 100%);
+    background: var(--gradient-brand);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
