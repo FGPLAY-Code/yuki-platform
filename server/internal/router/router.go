@@ -121,6 +121,17 @@ func New(s *service.Service, cfg *config.Config, log *slog.Logger) *gin.Engine {
 		v1.GET("/models", relayHandler.Models)
 	}
 
+	// Tide Plan 端点：只提供套餐模型，按每日免费额度计费，与 /v1 的按量计费分开。
+	tide := r.Group("/tide/v1",
+		middleware.TokenAuth(s),
+		middleware.Maintenance(s),
+		middleware.PlanScope(),
+	)
+	{
+		tide.POST("/chat/completions", concurrency, relayHandler.ChatCompletions)
+		tide.GET("/models", relayHandler.TideModels)
+	}
+
 	// Claude 原生协议入口：Anthropic SDK 用 x-api-key + anthropic-version。
 	anthropic := r.Group("/anthropic/v1",
 		middleware.TokenAuth(s),

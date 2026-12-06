@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Info, RefreshCw, Sparkles, Users, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { PageHeader } from '@/components/shared/page-header'
+import { CopyButton } from '@/components/shared/copy-button'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -17,6 +18,9 @@ import { cn } from '@/lib/utils'
 import { endpoints } from '@/lib/api'
 import { errorMessage } from '@/lib/api-client'
 import { formatFullDateTime, formatTokens } from '@/lib/format'
+
+/** Tide 端点：与 /v1 的按量计费分离，走每日免费额度。 */
+const TIDE_BASE_URL = 'https://api.apinode.asia/tide/v1'
 
 export function TidePlanPage() {
   const { t } = useTranslation('user')
@@ -181,7 +185,21 @@ export function TidePlanPage() {
               </InfoRow>
             </div>
 
-            <div className="mt-5 flex items-center gap-2">
+            <div className="my-4 h-px bg-border/70" />
+
+            <div className="rounded-control border border-border bg-bg-input px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10.5px] uppercase tracking-[0.14em] text-fg-tertiary">
+                  {t('tidePlan.plan.endpoint')}
+                </span>
+                <CopyButton value={TIDE_BASE_URL} />
+              </div>
+              <div className="mt-0.5 truncate font-mono text-[11.5px] text-fg">
+                {TIDE_BASE_URL}
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center gap-2">
               <Button variant="secondary" className="flex-1" onClick={comingSoon}>
                 {t('tidePlan.plan.upgrade')}
               </Button>

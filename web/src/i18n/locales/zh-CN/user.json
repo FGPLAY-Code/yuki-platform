@@ -321,6 +321,7 @@
       "usedToday": "今日已用",
       "resetAt": "下次重置",
       "resetHint": "免费额度按 UTC 自然日重置，未用完的部分不结转到次日。",
+      "endpoint": "Tide 接入地址",
       "upgrade": "升级",
       "renew": "续费"
     },

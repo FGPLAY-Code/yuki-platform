@@ -321,6 +321,7 @@
       "usedToday": "Used today",
       "resetAt": "Next reset",
       "resetHint": "Free quota resets every UTC day; unused tokens do not carry over.",
+      "endpoint": "Tide base URL",
       "upgrade": "Upgrade",
       "renew": "Renew"
     },

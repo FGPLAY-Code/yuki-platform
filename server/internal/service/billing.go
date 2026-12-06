@@ -30,8 +30,10 @@ type SettleInput struct {
 	IP               string
 	LatencyMs        int
 	Content          string
-	// Pricing 用于 Tide Plan 免费额度折算；为空时按 ActualQuota 原值结算。
+	// Pricing 用于 Tide Plan 免费额度折算；为空或 Plan=false 时按 ActualQuota 原值结算。
 	Pricing *model.ModelPricing
+	// Plan 表示请求来自 /tide/v1 端点，只有该端点才抵扣每日免费额度。
+	Plan bool
 }
 
 // FailInput 是一次失败请求的回冲数据。
@@ -238,7 +240,7 @@ func (s *Service) Settle(ctx context.Context, in SettleInput) (charged, remainin
 	}
 
 	err = s.DB.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if in.Pricing != nil && s.IsPlanModel(in.ModelName) {
+		if in.Plan && in.Pricing != nil && s.IsPlanModel(in.ModelName) {
 			free, freeErr := s.consumePlanTokens(tx, in.Hold.UserID, in.ModelName, in.PromptTokens+in.CompletionTokens)
 			if freeErr != nil {
 				return freeErr

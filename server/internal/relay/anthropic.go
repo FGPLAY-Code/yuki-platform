@@ -94,7 +94,7 @@ func (h *Handler) AnthropicMessages(c *gin.Context) {
 	}
 	promptEstimate := promptUpperBound(estimateAnthropicTokens(req.System, req.Messages), rawBody)
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, req.MaxTokens)
-	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+req.MaxTokens, estimate)
+	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+req.MaxTokens, estimate, false)
 	if err != nil {
 		apperr.Abort(c, err)
 		return

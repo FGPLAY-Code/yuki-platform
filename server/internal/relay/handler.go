@@ -39,10 +39,10 @@ type Handler struct {
 	client *http.Client
 }
 
-// acquireHold 预扣余额；当 Tide Plan 免费额度能覆盖整次请求时返回零预扣 hold，
+// acquireHold 预扣余额；Tide Plan 端点且免费额度能覆盖整次请求时返回零预扣 hold，
 // 这样余额为 0 的用户也能使用每日免费额度。
-func (h *Handler) acquireHold(ctx context.Context, userID, tokenID uint64, modelName, requestID string, estimatedTokens int, estimate int64) (*store.Hold, int64, error) {
-	if h.S.IsPlanModel(modelName) {
+func (h *Handler) acquireHold(ctx context.Context, userID, tokenID uint64, modelName, requestID string, estimatedTokens int, estimate int64, planScope bool) (*store.Hold, int64, error) {
+	if planScope && h.S.IsPlanModel(modelName) {
 		status, err := h.S.PlanStatus(ctx, userID)
 		if err == nil && status.RemainingTokens >= int64(estimatedTokens) {
 			now := time.Now().UTC()
@@ -94,6 +94,12 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该 API Key 无权调用此模型"))
 		return
 	}
+	// Tide Plan 端点只提供套餐模型；其他模型请走 /v1。
+	planScope := c.GetBool(middleware.PlanScopeKey)
+	if planScope && !h.S.IsPlanModel(req.Model) {
+		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "该端点仅提供 Tide Plan 套餐模型"))
+		return
+	}
 
 	requestStarted := time.Now()
 	requestStatus := "error"
@@ -132,7 +138,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 	}
 	estimate := h.S.EstimateQuota(pricing, promptEstimate, maxTokens)
 
-	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+maxTokens, estimate)
+	hold, remaining, err := h.acquireHold(c.Request.Context(), user.ID, token.ID, req.Model, requestID, promptEstimate+maxTokens, estimate, planScope)
 	if err != nil {
 		apperr.Abort(c, err)
 		return
@@ -272,7 +278,7 @@ func (h *Handler) ChatCompletions(c *gin.Context) {
 
 		settleCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		charged, finalRemaining, settleErr := h.S.Settle(settleCtx, service.SettleInput{
-			Hold: *hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
+			Hold: *hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing, Plan: planScope,
 			PromptTokens: promptTokens, CompletionTokens: completionTokens,
 			ChannelID: channel.ID, ModelName: req.Model, RequestID: requestID,
 			IP: c.ClientIP(), LatencyMs: latency,
@@ -477,6 +483,25 @@ func (h *Handler) Models(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"object": "list", "data": data})
 }
 
+// TideModels 是 Tide Plan 端点的模型列表：只暴露套餐模型。
+func (h *Handler) TideModels(c *gin.Context) {
+	user := authctx.MustUser(c)
+	name := h.S.Cfg.PlanModel
+	if !h.S.IsPlanModel(name) {
+		apperr.Abort(c, apperr.E(404, apperr.CodeModelNotAvailable, "当前没有可用的套餐模型"))
+		return
+	}
+	if self, err := h.S.Self(c.Request.Context(), user.ID); err == nil {
+		c.Header("X-Yuki-Quota-Remaining", fmt.Sprintf("%d", self.Quota))
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"object": "list",
+		"data": []gin.H{{
+			"id": name, "object": "model", "created": time.Now().Unix(), "owned_by": "yuki",
+		}},
+	})
+}
+
 // ── 内部辅助 ─────────────────────────────────────────────
 
 func supportedChannel(t int) bool {
@@ -624,6 +649,7 @@ loop:
 	costQuota := h.S.CostForTokens(pricing, promptTokens, completionTokens)
 	_, _, settleErr := h.S.Settle(settleCtx, service.SettleInput{
 		Hold: hold, ActualQuota: actual, CostQuota: costQuota, Pricing: pricing,
+		Plan:         c.GetBool(middleware.PlanScopeKey),
 		PromptTokens: promptTokens, CompletionTokens: completionTokens,
 		ChannelID: channelID, ModelName: downstreamModel, RequestID: requestID,
 		IP: c.ClientIP(), LatencyMs: latency,
