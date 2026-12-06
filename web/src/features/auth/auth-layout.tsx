@@ -39,7 +39,7 @@ export function AuthLayout({
       <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border/60 bg-gradient-to-br from-bg-layer via-bg-base to-bg-layer/70 p-12 lg:flex">
         <div className="grid-lines absolute inset-0 opacity-60" />
         <div className="absolute -left-40 top-1/4 size-[560px] rounded-full bg-primary/[0.11] blur-[130px]" />
-        <div className="absolute -bottom-32 right-0 size-[420px] rounded-full bg-accent/[0.08] blur-[120px]" />
+        <div className="absolute -bottom-32 right-0 size-[420px] rounded-full bg-info/[0.07] blur-[120px]" />
 
         <div className="relative z-10">
           <Logo />

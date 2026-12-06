@@ -19,16 +19,16 @@
 
   body {
     background-color: var(--color-bg-base);
-    /* Mica tint：品牌色渗入中性底（雪藤紫为主，雪青蓝只做极弱冷调） */
+    /* Mica tint：极淡的品牌色渗入中性底 */
     background-image:
       radial-gradient(
         1100px 520px at 8% -10%,
-        rgba(185, 167, 230, 0.1),
+        rgba(185, 167, 230, 0.07),
         transparent 62%
       ),
       radial-gradient(
         900px 420px at 100% 0%,
-        rgba(245, 184, 203, 0.045),
+        rgba(156, 200, 245, 0.045),
         transparent 60%
       );
     background-attachment: fixed;
@@ -54,7 +54,7 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: var(--color-border-strong);
+    background: #37343f;
     border: 2px solid transparent;
     border-radius: 8px;
     background-clip: content-box;

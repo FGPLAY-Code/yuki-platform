@@ -53,7 +53,7 @@
     transition: opacity 160ms ease-out;
     background: radial-gradient(
       240px circle at var(--mx, 50%) var(--my, 50%),
-      rgba(185, 167, 230, 0.07),
+      rgba(255, 255, 255, 0.045),
       transparent 60%
     );
   }
@@ -69,13 +69,7 @@
   }
 
   .text-gradient-brand {
-    background: linear-gradient(
-      120deg,
-      #f2eff7 0%,
-      #d9cdf7 38%,
-      #b9a7e6 72%,
-      #f5b8cb 100%
-    );
+    background: linear-gradient(120deg, #f2eff7 0%, #d9cdf7 45%, #b9a7e6 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;

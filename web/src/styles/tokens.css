@@ -2,14 +2,6 @@
  * styles/tokens.css — 唯一色彩事实源
  * Dark-only（M1）。Light 主题只需新增 :root[data-theme="light"] 覆盖组。
  * 禁止在组件内写死 hex。
- *
- * ── 品牌配色（2026-12-06 定稿，新功能一律沿用）──────────────
- *   主色    #B9A7E6 雪藤紫  品牌主色：按钮、链接、当前态、图表主序列
- *   点缀    #F5B8CB 夜樱粉  强调/高亮：徽标、关键数字、限时/推荐标记
- *   辅色    #9CC8F5 雪青蓝  冷调平衡，用量克制：信息提示、次序列、图表第二色
- * 语义色（成功/警告/危险）不参与品牌配色，保持原样以免歧义。
- * 浅色主题使用同色相的加深变体（#7C63C7 / #C2607C / #3B7EC4）：粉彩在
- * 白底上对比度不足，直接搬深色值会牺牲可读性。
  */
 @theme {
   /* ── 品牌色 ─────────────────────────────────────────── */
@@ -34,14 +26,14 @@
   --color-danger-fg: #2a1116;
   --color-danger-subtle: rgba(240, 123, 142, 0.12);
 
-  /* ── 中性色阶（雪藤紫调深灰 · Mica 层级）────────────── */
-  --color-bg-base: #171420;
-  --color-bg-layer: #211c2c;
-  --color-bg-card: #292334;
-  --color-bg-elevated: #322a41;
-  --color-bg-input: #1b1724;
-  --color-border: #3a3249;
-  --color-border-strong: #4e4463;
+  /* ── 中性色阶（紫调深灰 · Mica 层级）────────────────── */
+  --color-bg-base: #16151b;
+  --color-bg-layer: #1e1d25;
+  --color-bg-card: #25232d;
+  --color-bg-elevated: #2c2a36;
+  --color-bg-input: #1a1920;
+  --color-border: #35333f;
+  --color-border-strong: #46434f;
   --color-fg: #f2eff7;
   --color-fg-secondary: #a9a4b5;
   --color-fg-tertiary: #6f6a7d;
@@ -72,7 +64,7 @@
 
 :root {
   color-scheme: dark;
-  --acrylic: rgba(33, 28, 44, 0.72);
+  --acrylic: rgba(30, 29, 37, 0.72);
   --border-highlight: rgba(255, 255, 255, 0.06);
 }
 

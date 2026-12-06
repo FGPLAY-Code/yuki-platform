@@ -11,5 +11,5 @@ export const palette = {
   warning: '#EFC271',
   danger: '#F07B8E',
   fgTertiary: '#6F6A7D',
-  bgBase: '#171420',
+  bgBase: '#16151B',
 } as const
